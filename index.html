@@ -1,0 +1,3443 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Certificate Management & Verification System | Salman Farshi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cinzel:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-app: #f3f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #e9eef5;
+      --text-main: #101c2e;
+      --text-muted: #52637a;
+      --border-color: #d6dfec;
+      --primary: #1a365d;
+      --primary-hover: #112440;
+      --accent: #c59b27;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --shadow: 0 6px 18px rgba(16, 28, 46, 0.07);
+      --radius: 12px;
+      --sidebar-w: 256px;
+      --app-font: 'Hind Siliguri', 'Inter', sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0c1220;
+      --bg-surface: #141d30;
+      --bg-subtle: #1d2942;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #293856;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--app-font);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: var(--app-font);
+      color: inherit;
+      max-width: 100%;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .bismillah-banner {
+      background: linear-gradient(90deg, var(--primary), #0f172a, var(--primary));
+      color: #f8fafc;
+      text-align: center;
+      padding: 5px 10px;
+      font-family: 'Amiri', serif;
+      font-size: 20px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    [data-theme="dark"] .brand-title { color: #f8fafc; }
+
+    .topbar-search {
+      flex: 1 1 200px;
+      max-width: 340px;
+    }
+
+    .topbar-search input {
+      width: 100%;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      font-size: 13.5px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: calc(100vh - 96px);
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 14px 10px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.22s ease;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 42px;
+    }
+
+    .nav-btn:hover { background: var(--bg-subtle); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      padding: 16px;
+      padding-bottom: 84px;
+    }
+
+    .hamburger-btn {
+      display: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      min-width: 38px;
+      min-height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      justify-content: space-around;
+      padding: 5px 2px;
+      box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
+    }
+
+    .bottom-nav button {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      min-width: 52px;
+      min-height: 44px;
+    }
+
+    .bottom-nav button.active {
+      color: var(--primary);
+      font-weight: 700;
+      background: var(--bg-subtle);
+    }
+
+    @media (max-width: 960px) {
+      .hamburger-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 65;
+        transform: translateX(-100%);
+        box-shadow: var(--shadow);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .topbar-search { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .bottom-nav { display: flex; }
+      .main-content { padding: 12px; padding-bottom: 82px; }
+      .topbar-actions .btn-sm { padding: 5px 8px; font-size: 12px; }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    [data-theme="dark"] .section-title { color: #f8fafc; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+      text-decoration: none;
+      transition: 0.18s;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #111827; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: transparent; border-color: var(--border-color); color: var(--text-main); }
+    .btn-outline:hover { background: var(--bg-subtle); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; min-height: 36px; }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2, .form-grid { grid-template-columns: 1fr !important; }
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card.gold { border-left-color: var(--accent); }
+    .stat-card.green { border-left-color: var(--success); }
+    .stat-card.red { border-left-color: var(--danger); }
+
+    .stat-label { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+    .stat-value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group { margin-bottom: 11px; min-width: 0; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      font-size: 14px;
+      min-height: 40px;
+    }
+
+    textarea.form-control { min-height: 82px; resize: vertical; }
+
+    /* Stepper */
+    .stepper-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .step-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .step-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .notice-box {
+      padding: 11px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-left: 5px solid;
+      font-size: 13.5px;
+    }
+    .notice-info { background: #eff6ff; color: #1e3a8a; border-color: #2563eb; }
+    .notice-warning { background: #fffbeb; color: #78350f; border-color: #d97706; }
+    .notice-urgent { background: #fef2f2; color: #7f1d1d; border-color: #dc2626; }
+
+    [data-theme="dark"] .notice-info { background: #172554; color: #bfdbfe; }
+    [data-theme="dark"] .notice-warning { background: #451a03; color: #fde68a; }
+    [data-theme="dark"] .notice-urgent { background: #450a0a; color: #fecaca; }
+
+    .workspace-split {
+      display: grid;
+      grid-template-columns: minmax(300px, 460px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace-split { grid-template-columns: 1fr; }
+    }
+
+    .preview-stage {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 12px;
+      overflow: auto;
+      min-height: 360px;
+      max-width: 100%;
+    }
+
+    .cert-scale-wrapper {
+      transform-origin: top left;
+    }
+
+    #certificateCanvas {
+      width: 1000px;
+      height: 707px;
+      background: #fffdf7;
+      color: #1a2436;
+      position: relative;
+      padding: 22px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    #certificateCanvas.portrait-mode {
+      width: 707px;
+      height: 1000px;
+    }
+
+    .cert-frame {
+      width: 100%;
+      height: 100%;
+      border: 8px solid #1a365d;
+      padding: 6px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cert-inner {
+      flex: 1;
+      border: 2.5px solid #c59b27;
+      padding: 24px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cert-watermark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-22deg);
+      font-size: 62px;
+      font-weight: 700;
+      opacity: 0.06;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    .cert-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .cert-center-head { text-align: center; flex: 1; }
+
+    .cert-logo-img {
+      max-height: 60px;
+      max-width: 140px;
+      object-fit: contain;
+      display: none;
+      margin: 0 auto 5px;
+    }
+
+    .cert-inst-title { font-size: 27px; font-weight: 700; color: #1a365d; }
+    .cert-inst-sub { font-size: 13px; color: #475569; }
+
+    .cert-title-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 24px;
+      border-radius: 25px;
+      background: #1a365d;
+      color: #f6d365;
+      border: 2px solid #c59b27;
+      font-family: 'Cinzel', 'Hind Siliguri', serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .cert-body-box { text-align: center; margin: 6px 0; }
+
+    .cert-recipient {
+      font-family: 'Playfair Display', 'Hind Siliguri', serif;
+      font-size: 35px;
+      font-weight: 700;
+      color: #9a6b06;
+      border-bottom: 2px dashed #1a365d;
+      display: inline-block;
+      padding: 0 24px;
+      margin: 6px 0;
+    }
+
+    .cert-meta-row { font-size: 13.5px; color: #334155; margin-bottom: 6px; }
+    .cert-desc { font-size: 16px; line-height: 1.6; max-width: 820px; margin: 0 auto; }
+
+    .cert-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .cert-sign-block { width: 210px; text-align: center; }
+
+    .cert-sig-img {
+      max-height: 44px;
+      max-width: 145px;
+      object-fit: contain;
+      display: none;
+      margin: 0 auto 3px;
+    }
+
+    .cert-sig-line {
+      border-top: 1.5px solid #1a365d;
+      padding-top: 4px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .cert-qr-box {
+      text-align: center;
+      background: #fff;
+      padding: 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+
+    .cert-qr-code, .cert-qr-code img, .cert-qr-code canvas {
+      width: 82px !important;
+      height: 82px !important;
+      margin: 0 auto;
+    }
+
+    .cert-custom-text {
+      position: absolute;
+      padding: 4px 8px;
+      border: 1px dashed rgba(26, 54, 93, 0.4);
+      border-radius: 4px;
+      z-index: 4;
+      cursor: pointer;
+      background: rgba(255,255,255,0.75);
+      color: #101c2e;
+      font-size: 14px;
+    }
+
+    .tpl-royal-navy .cert-frame { border-color: #0f172a; background: #f8fafc; }
+    .tpl-royal-navy .cert-inner { border-color: #eab308; }
+    .tpl-royal-navy .cert-title-pill { background: #0f172a; color: #facc15; }
+
+    .tpl-modern-minimal .cert-frame { border: 3px solid #0f172a; background: #ffffff; padding: 0; }
+    .tpl-modern-minimal .cert-inner { border: none; border-left: 14px solid #0284c7; }
+    .tpl-modern-minimal .cert-title-pill { background: #0284c7; color: #fff; border: none; border-radius: 6px; }
+
+    .tpl-green-academic .cert-frame { border-color: #14532d; background: #f7fdf9; }
+    .tpl-green-academic .cert-inner { border-color: #ca8a04; }
+    .tpl-green-academic .cert-title-pill { background: #14532d; color: #fef08a; }
+
+    .tpl-white-gold .cert-frame { border-color: #d4af37; background: #ffffff; }
+    .tpl-white-gold .cert-inner { border-color: #e5c158; }
+    .tpl-white-gold .cert-title-pill { background: #fffbeb; color: #92400e; border-color: #d4af37; }
+
+    .tpl-corporate .cert-frame { border-color: #1e293b; background: #f1f5f9; }
+    .tpl-corporate .cert-inner { border-color: #3b82f6; }
+    .tpl-corporate .cert-title-pill { background: #1e293b; color: #93c5fd; border-color: #3b82f6; }
+
+    .tpl-islamic .cert-frame { border-color: #065f46; background: #ecfdf5; }
+    .tpl-islamic .cert-inner { border: 4px double #d97706; }
+    .tpl-islamic .cert-title-pill { background: #065f46; color: #fde68a; border-color: #d97706; }
+
+    .tpl-diploma .cert-frame { border: 10px double #5c2c16; background: #fdf8f2; }
+    .tpl-diploma .cert-inner { border-color: #b45309; }
+    .tpl-diploma .cert-title-pill { background: #5c2c16; color: #fde68a; }
+
+    .tpl-blue-silver .cert-frame { border-color: #1d4ed8; background: #f0f9ff; }
+    .tpl-blue-silver .cert-inner { border-color: #64748b; }
+    .tpl-blue-silver .cert-title-pill { background: #1e40af; color: #e2e8f0; border-color: #94a3b8; }
+
+    .tpl-black-luxury .cert-frame { border-color: #eab308; background: #111827; color: #f9fafb; }
+    .tpl-black-luxury .cert-inner { border-color: #f59e0b; }
+    .tpl-black-luxury .cert-inst-title { color: #fbbf24; }
+    .tpl-black-luxury .cert-inst-sub, .tpl-black-luxury .cert-meta-row { color: #cbd5e1; }
+    .tpl-black-luxury .cert-recipient { color: #fde047; border-bottom-color: #f59e0b; }
+    .tpl-black-luxury .cert-sig-line { border-top-color: #fbbf24; color: #f9fafb; }
+
+    .tpl-creative .cert-frame { border-color: #7c3aed; background: #faf5ff; }
+    .tpl-creative .cert-inner { border-color: #ec4899; }
+    .tpl-creative .cert-title-pill { background: linear-gradient(90deg, #7c3aed, #db2777); color: #fff; border: none; }
+
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .tpl-card {
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      background: var(--bg-surface);
+    }
+
+    .tpl-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(197, 155, 39, 0.25);
+    }
+
+    .table-wrap { overflow-x: auto; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+    th { background: var(--bg-subtle); font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-valid { background: #dcfce7; color: #166534; }
+    .badge-revoked { background: #fee2e2; color: #991b1b; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 72px;
+      right: 12px;
+      left: 12px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 9px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      max-width: 360px;
+    }
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.58);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: var(--radius);
+      max-width: 540px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+    [data-theme="dark"] .footer a { color: #fbbf24; }
+
+    @media print {
+      .bismillah-banner, .topbar, .sidebar, .bottom-nav, .no-print, .footer, .toast-container, .modal-backdrop {
+        display: none !important;
+      }
+      body, .main-content, .card, .preview-stage {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .cert-scale-wrapper { transform: none !important; }
+      #certificateCanvas { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bismillah-banner" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+
+  <header class="topbar no-print">
+    <div class="topbar-left">
+      <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Menu">☰</button>
+      <div class="brand-title">🎓 <span id="brandText">CertVerify Pro</span></div>
+    </div>
+
+    <div class="topbar-search">
+      <input type="search" id="globalSearchInput" placeholder="সার্টিফিকেট ID, নাম, বা প্রতিষ্ঠান খুঁজুন..." oninput="handleGlobalSearch(this.value)" />
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleLanguage()" id="langToggleBtn">EN / বাংলা</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeToggleBtn">🌓</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleAdminLock()" id="adminLockBtn">🔓 Admin</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar no-print" id="sidebar">
+      <button type="button" class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">📊 <span data-i18n="nav_dashboard">Dashboard</span></button>
+      <button type="button" class="nav-btn" data-view="create" onclick="switchView('create')">➕ <span data-i18n="nav_create">Create Certificate</span></button>
+      <button type="button" class="nav-btn" data-view="records" onclick="switchView('records')">📁 <span data-i18n="nav_records">Certificate Records</span></button>
+      <button type="button" class="nav-btn" data-view="verify" onclick="switchView('verify')">🔍 <span data-i18n="nav_verify">Verify Certificate</span></button>
+      <button type="button" class="nav-btn" data-view="studio" onclick="switchView('studio')">🎨 <span data-i18n="nav_studio">Design Studio</span></button>
+      <button type="button" class="nav-btn" data-view="institutions" onclick="switchView('institutions')">🏛️ <span data-i18n="nav_institutions">Institution Management</span></button>
+      <button type="button" class="nav-btn" data-view="notes" onclick="switchView('notes')">📝 <span data-i18n="nav_notes">Notes</span></button>
+      <button type="button" class="nav-btn" data-view="reports" onclick="switchView('reports')">📈 <span data-i18n="nav_reports">Reports</span></button>
+      <button type="button" class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ <span data-i18n="nav_settings">Settings</span></button>
+      <button type="button" class="nav-btn" data-view="profile" onclick="switchView('profile')">👤 <span data-i18n="nav_profile">Profile</span></button>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <div id="cdnWarningBanner" class="notice-box notice-warning" style="display:none;">
+        <div><strong>CDN সতর্কবার্তা:</strong> কিছু বাহ্যিক লাইব্রেরি লোড হয়নি। অনলাইনে থাকলে পেজ রিফ্রেশ করুন।</div>
+        <button type="button" class="btn btn-sm btn-outline" onclick="this.parentElement.style.display='none'">✕</button>
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <section id="view-dashboard" class="app-view">
+        <div id="urgentNoticeContainer"></div>
+
+        <div class="section-header">
+          <div>
+            <h1 class="section-title" data-i18n="dash_title">সার্টিফিকেট ম্যানেজমেন্ট ড্যাশবোর্ড</h1>
+            <small style="color:var(--text-muted);" id="activeInstBadge">সক্রিয় প্রতিষ্ঠান: লোড হচ্ছে...</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="startNewCertificate()">+ দ্রুত সার্টিফিকেট তৈরি</button>
+            <button type="button" class="btn btn-accent" onclick="switchView('verify')">🔍 QR / ID যাচাই</button>
+          </div>
+        </div>
+
+        <div id="customButtonsTop" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
+
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-label">মোট সার্টিফিকেট</div>
+            <div class="stat-value" id="statTotalCerts">0</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-label">আজ তৈরি সার্টিফিকেট</div>
+            <div class="stat-value" id="statTodayCerts">0</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">যাচাইকৃত / কার্যকর (VALID)</div>
+            <div class="stat-value" id="statValidCerts">0</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">বাতিলকৃত (REVOKED)</div>
+            <div class="stat-value" id="statRevokedCerts">0</div>
+          </div>
+        </div>
+
+        <div id="customButtonsMiddle" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header">
+              <h2 style="font-size:16.5px;">সর্বশেষ তৈরি সার্টিফিকেট</h2>
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('records')">সব দেখুন</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>প্রাপক</th>
+                    <th>কোর্স/বিষয়</th>
+                    <th>অবস্থা</th>
+                  </tr>
+                </thead>
+                <tbody id="recentCertsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2 style="font-size:16.5px;">সাম্প্রতিক কার্যক্রম (Activity Log)</h2>
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('reports')">রিপোর্ট</button>
+            </div>
+            <div id="recentActivityList" style="display:flex; flex-direction:column; gap:7px; max-height:260px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <div id="customButtonsBottom" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"></div>
+      </section>
+
+      <!-- 2. CREATE & ADVANCED EDITOR -->
+      <section id="view-create" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title" id="editorModeTitle">সার্টিফিকেট তৈরি ও এডিটর</h1>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="undoEditor()">↶ Undo</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="redoEditor()">↷ Redo</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllInOneForm()" id="allInOneToggleBtn">সব ফিল্ড এক পেজে</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="saveCertificateRecord()">💾 Save / Update</button>
+          </div>
+        </div>
+
+        <div class="workspace-split">
+          <form class="card" id="certificateForm" onsubmit="event.preventDefault(); saveCertificateRecord();">
+            <div class="stepper-bar" id="stepperBar">
+              <button type="button" class="step-pill active" data-step="1" onclick="goToFormStep(1)">1. প্রতিষ্ঠান</button>
+              <button type="button" class="step-pill" data-step="2" onclick="goToFormStep(2)">2. প্রাপক</button>
+              <button type="button" class="step-pill" data-step="3" onclick="goToFormStep(3)">3. কোর্স ও ফলাফল</button>
+              <button type="button" class="step-pill" data-step="4" onclick="goToFormStep(4)">4. স্বাক্ষর ও সিল</button>
+              <button type="button" class="step-pill" data-step="5" onclick="goToFormStep(5)">5. ডিজাইন ও QR</button>
+              <button type="button" class="step-pill" data-step="6" onclick="goToFormStep(6)">6. সেভ ও এক্সপোর্ট</button>
+            </div>
+
+            <!-- Step 1: Institution Information -->
+            <div class="form-step" data-step-panel="1">
+              <div class="form-group">
+                <label>সংরক্ষিত প্রতিষ্ঠান নির্বাচন</label>
+                <select class="form-control" id="certInstSelect" onchange="applyInstitutionToForm(this.value)"></select>
+              </div>
+              <div class="form-group" data-field-wrap="instName">
+                <label>প্রতিষ্ঠানের নাম *</label>
+                <input type="text" class="form-control" id="f_instName" oninput="syncCertFromForm()" />
+              </div>
+              <div class="form-group" data-field-wrap="instAddr">
+                <label>প্রতিষ্ঠানের ঠিকানা *</label>
+                <input type="text" class="form-control" id="f_instAddr" oninput="syncCertFromForm()" />
+              </div>
+              <div class="form-grid">
+                <div class="form-group" data-field-wrap="instPhone">
+                  <label>যোগাযোগ নম্বর (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_instPhone" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="instWeb">
+                  <label>ওয়েবসাইট (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_instWeb" oninput="syncCertFromForm()" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Recipient Information -->
+            <div class="form-step" data-step-panel="2" style="display:none;">
+              <div class="form-group" data-field-wrap="recipientName">
+                <label>প্রাপকের পূর্ণ নাম *</label>
+                <input type="text" class="form-control" id="f_recipientName" oninput="syncCertFromForm()" />
+              </div>
+              <div class="form-grid">
+                <div class="form-group" data-field-wrap="fatherName">
+                  <label>পিতার নাম (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_fatherName" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="motherName">
+                  <label>মাতার নাম (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_motherName" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="dob">
+                  <label>জন্মতারিখ (ঐচ্ছিক)</label>
+                  <input type="date" class="form-control" id="f_dob" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="rollNo">
+                  <label>রোল নম্বর (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_rollNo" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="regNo">
+                  <label>রেজিস্ট্রেশন নম্বর (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_regNo" oninput="syncCertFromForm()" />
+                </div>
+              </div>
+              <div class="form-group" data-field-wrap="address">
+                <label>প্রাপকের ঠিকানা (ঐচ্ছিক)</label>
+                <input type="text" class="form-control" id="f_address" oninput="syncCertFromForm()" />
+              </div>
+            </div>
+
+            <!-- Step 3: Course & Achievement -->
+            <div class="form-step" data-step-panel="3" style="display:none;">
+              <div class="form-grid">
+                <div class="form-group" data-field-wrap="certTitle">
+                  <label>সার্টিফিকেটের শিরোনাম</label>
+                  <input type="text" class="form-control" id="f_certTitle" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="certType">
+                  <label>সার্টিফিকেটের ধরন</label>
+                  <input type="text" class="form-control" id="f_certType" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="courseName">
+                  <label>কোর্সের নাম / বিষয়</label>
+                  <input type="text" class="form-control" id="f_courseName" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="duration">
+                  <label>কোর্সের মেয়াদ (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_duration" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="grade">
+                  <label>ফলাফল / গ্রেড (ঐচ্ছিক)</label>
+                  <input type="text" class="form-control" id="f_grade" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="issueDate">
+                  <label>প্রদানের তারিখ</label>
+                  <input type="date" class="form-control" id="f_issueDate" onchange="syncCertFromForm()" />
+                </div>
+              </div>
+              <div class="form-group" data-field-wrap="description">
+                <label>অতিরিক্ত বিবরণ / বর্ণনা</label>
+                <textarea class="form-control" id="f_description" oninput="syncCertFromForm()"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 4: Signature & Seal -->
+            <div class="form-step" data-step-panel="4" style="display:none;">
+              <div class="form-grid">
+                <div class="form-group" data-field-wrap="signatoryName">
+                  <label>স্বাক্ষরকারীর নাম</label>
+                  <input type="text" class="form-control" id="f_signatoryName" oninput="syncCertFromForm()" />
+                </div>
+                <div class="form-group" data-field-wrap="signatoryTitle">
+                  <label>স্বাক্ষরকারীর পদবি</label>
+                  <input type="text" class="form-control" id="f_signatoryTitle" oninput="syncCertFromForm()" />
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>প্রতিষ্ঠানের লোগো</label>
+                  <input type="file" class="form-control" accept="image/*" onchange="handleCertImageUpload(event, 'logo')" />
+                </div>
+                <div class="form-group">
+                  <label>স্বাক্ষরের ছবি</label>
+                  <input type="file" class="form-control" accept="image/*" onchange="handleCertImageUpload(event, 'sig')" />
+                </div>
+                <div class="form-group">
+                  <label>প্রতিষ্ঠানের সিল (ঐচ্ছিক)</label>
+                  <input type="file" class="form-control" accept="image/*" onchange="handleCertImageUpload(event, 'seal')" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 5: Design & QR Code -->
+            <div class="form-step" data-step-panel="5" style="display:none;">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Certificate ID (Unique)</label>
+                  <input type="text" class="form-control" id="f_certId" readonly />
+                </div>
+                <div class="form-group">
+                  <label>Verification Code</label>
+                  <input type="text" class="form-control" id="f_verCode" readonly />
+                </div>
+                <div class="form-group">
+                  <label>টেমপ্লেট ডিজাইন</label>
+                  <select class="form-control" id="s_template" onchange="syncCertFromForm()">
+                    <option value="classic-gold">Classic Gold Certificate</option>
+                    <option value="tpl-royal-navy">Royal Navy Blue</option>
+                    <option value="tpl-modern-minimal">Modern Minimalist</option>
+                    <option value="tpl-green-academic">Green Academic</option>
+                    <option value="tpl-white-gold">Elegant White & Gold</option>
+                    <option value="tpl-corporate">Corporate Professional</option>
+                    <option value="tpl-islamic">Islamic Geometric</option>
+                    <option value="tpl-diploma">Traditional Diploma</option>
+                    <option value="tpl-blue-silver">Blue Silver</option>
+                    <option value="tpl-black-luxury">Black Luxury</option>
+                    <option value="tpl-creative">Creative Achievement</option>
+                    <option value="custom">Custom Editable Design</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>ফন্ট</label>
+                  <select class="form-control" id="s_fontFamily" onchange="syncCertFromForm()">
+                    <option value="'Hind Siliguri', sans-serif">Hind Siliguri (বাংলা)</option>
+                    <option value="'Playfair Display', serif">Playfair Display</option>
+                    <option value="'Cinzel', serif">Cinzel</option>
+                    <option value="'Inter', sans-serif">Inter</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>বর্ণনা ফন্ট সাইজ (px)</label>
+                  <input type="number" class="form-control" id="s_descSize" min="12" max="28" value="16" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group">
+                  <label>লোগো সাইজ (px)</label>
+                  <input type="number" class="form-control" id="s_logoSize" min="30" max="110" value="60" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group">
+                  <label>লেখার রং</label>
+                  <input type="color" class="form-control" id="s_textColor" value="#1a2436" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group">
+                  <label>ব্যাকগ্রাউন্ড রং</label>
+                  <input type="color" class="form-control" id="s_bgColor" value="#fffdf7" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group">
+                  <label>বর্ডার রং</label>
+                  <input type="color" class="form-control" id="s_borderColor" value="#1a365d" onchange="syncCertFromForm()" />
+                </div>
+                <div class="form-group">
+                  <label>ওয়াটারমার্ক</label>
+                  <input type="text" class="form-control" id="s_watermark" value="VERIFIED CERTIFICATE" oninput="syncCertFromForm()" />
+                </div>
+              </div>
+
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleStyleFlag('bold')"><strong>B</strong></button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleStyleFlag('italic')"><em>I</em></button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setTextAlign('left')">Left</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setTextAlign('center')">Center</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setTextAlign('right')">Right</button>
+              </div>
+
+              <div class="form-group">
+                <label>নতুন Text Box যোগ করুন</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" class="form-control" id="newCustomTextInput" placeholder="অতিরিক্ত টেক্সট..." />
+                  <button type="button" class="btn btn-primary btn-sm" onclick="addCustomTextBox()">+ যোগ</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>ফিল্ড Hide / Show</label>
+                <div id="fieldVisibilityToggles" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:6px;"></div>
+              </div>
+            </div>
+
+            <!-- Step 6: Preview & Save -->
+            <div class="form-step" data-step-panel="6" style="display:none;">
+              <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:12px;">সব তথ্য যাচাই করে নিচের বাটন থেকে IndexedDB-তে সংরক্ষণ করুন অথবা JPG/PNG/PDF ডাউনলোড করুন।</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" class="btn btn-success">💾 সার্টিফিকেট সংরক্ষণ করুন</button>
+                <button type="button" class="btn btn-outline" onclick="downloadQrCodePng()">📱 QR ডাউনলোড</button>
+                <button type="button" class="btn btn-outline" onclick="prepareFreshDraft(true)">🆕 নতুন খসড়া</button>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid var(--border-color);" id="stepNavButtons">
+              <button type="button" class="btn btn-outline btn-sm" onclick="prevFormStep()">← Previous</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="nextFormStep()">Next →</button>
+            </div>
+          </form>
+
+          <!-- Right Preview & Export -->
+          <div style="min-width:0;">
+            <div class="card no-print" style="margin-bottom:12px;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                <span style="font-size:13px; font-weight:600;">Zoom:</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="adjustZoom(-0.1)">-</button>
+                <span id="zoomLabel" style="font-size:13px; min-width:42px; text-align:center;">65%</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="adjustZoom(0.1)">+</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="fitZoom()">Fit</button>
+                <select class="form-control" id="exportPageSize" style="width:auto; padding:5px 8px; font-size:12.5px;" onchange="applyPageOrientation()">
+                  <option value="a4-landscape">A4 Landscape</option>
+                  <option value="a4-portrait">A4 Portrait</option>
+                  <option value="custom">Custom Size</option>
+                </select>
+              </div>
+
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportCertificateImage('jpeg')">📷 JPG</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportCertificateImage('png')">🖼️ PNG</button>
+                <button type="button" class="btn btn-accent btn-sm" onclick="exportCertificatePDF()">📄 PDF</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="shareCurrentCertificate()">🔗 Share</button>
+              </div>
+            </div>
+
+            <div class="preview-stage" id="previewStage">
+              <div class="cert-scale-wrapper" id="certScaleWrapper">
+                <div id="certificateCanvas" class="classic-gold">
+                  <div class="cert-frame" id="certFrameEl">
+                    <div class="cert-watermark" id="certWatermarkEl">VERIFIED CERTIFICATE</div>
+                    <div class="cert-inner" id="certInnerEl">
+                      <div class="cert-top">
+                        <div style="font-size:12px; color:#475569;">
+                          <div><strong>ID:</strong> <span id="p_certId">CERT-NEW</span></div>
+                          <div><strong>Code:</strong> <span id="p_verCode">VC-0000</span></div>
+                        </div>
+                        <div class="cert-center-head">
+                          <img id="p_logo" class="cert-logo-img" alt="Logo" />
+                          <div class="cert-inst-title" id="p_instName">প্রতিষ্ঠানের নাম</div>
+                          <div class="cert-inst-sub" id="p_instAddr">প্রতিষ্ঠানের ঠিকানা</div>
+                          <div class="cert-inst-sub" id="p_instContact"></div>
+                          <div class="cert-title-pill" id="p_certTitle">সনদপত্র / CERTIFICATE</div>
+                        </div>
+                        <div style="font-size:12px; text-align:right; color:#475569;">
+                          <div id="p_certTypeWrap"><strong>Type:</strong> <span id="p_certType">Course Completion</span></div>
+                          <div id="p_rollRegWrap"></div>
+                        </div>
+                      </div>
+
+                      <div class="cert-body-box">
+                        <div style="font-size:15px;">এই মর্মে প্রত্যয়ন ও সনদ প্রদান করা যাচ্ছে যে,</div>
+                        <div class="cert-recipient" id="p_recipientName">প্রাপকের নাম</div>
+                        <div class="cert-meta-row" id="p_parentAddressRow"></div>
+                        <div class="cert-desc" id="p_description"></div>
+                        <div class="cert-meta-row" style="margin-top:8px;" id="p_courseMetaRow"></div>
+                      </div>
+
+                      <div class="cert-bottom">
+                        <div class="cert-sign-block">
+                          <div style="font-weight:700; margin-bottom:4px;" id="p_issueDate"></div>
+                          <div class="cert-sig-line">Issue Date / প্রদানের তারিখ</div>
+                        </div>
+
+                        <div id="p_sealBox" style="text-align:center;">
+                          <img id="p_sealImg" style="max-height:74px; display:none; margin:0 auto;" alt="Seal" />
+                          <div id="p_autoSeal" style="border:2.5px solid #1e3a8a; color:#1e3a8a; border-radius:50%; width:82px; height:82px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; font-weight:700; transform:rotate(-10deg); opacity:0.85;">
+                            <span>OFFICIAL</span>
+                            <span id="p_sealShort" style="max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">SEAL</span>
+                            <span>★ VERIFIED ★</span>
+                          </div>
+                        </div>
+
+                        <div class="cert-qr-box">
+                          <div id="p_qrCode" class="cert-qr-code"></div>
+                          <div style="font-size:9.5px; font-weight:700; color:#1a365d; margin-top:2px;">SCAN TO VERIFY</div>
+                        </div>
+
+                        <div class="cert-sign-block">
+                          <img id="p_sigImg" class="cert-sig-img" alt="Signature" />
+                          <div class="cert-sig-line" id="p_signatoryName"></div>
+                          <div style="font-size:12px; color:#475569;" id="p_signatoryTitle"></div>
+                        </div>
+                      </div>
+
+                      <div id="customTextBoxesLayer"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. RECORDS -->
+      <section id="view-records" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">সার্টিফিকেট রেকর্ডস</h1>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="startNewCertificate()">+ নতুন সার্টিফিকেট</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleRecycleBinView()" id="recycleBinToggleBtn">🗑️ Recycle Bin (0)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-grid" style="margin-bottom:12px;">
+            <input type="text" class="form-control" id="recSearchInput" placeholder="নাম, ID, বা কোর্স দিয়ে খুঁজুন..." oninput="renderRecordsTable()" />
+            <select class="form-control" id="recStatusFilter" onchange="renderRecordsTable()">
+              <option value="ALL">সব অবস্থা</option>
+              <option value="VALID">VALID (কার্যকর)</option>
+              <option value="REVOKED">REVOKED (বাতিল)</option>
+            </select>
+            <select class="form-control" id="recSortSelect" onchange="renderRecordsTable()">
+              <option value="newest">নতুন থেকে পুরোনো</option>
+              <option value="oldest">পুরোনো থেকে নতুন</option>
+              <option value="name">প্রাপকের নাম (A-Z)</option>
+            </select>
+          </div>
+
+          <div id="activeRecordsSection" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Certificate ID</th>
+                  <th>প্রাপকের নাম</th>
+                  <th>প্রতিষ্ঠান</th>
+                  <th>কোর্স / ধরন</th>
+                  <th>তারিখ</th>
+                  <th>অবস্থা</th>
+                  <th>অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTbody"></tbody>
+            </table>
+          </div>
+
+          <div id="recycleBinSection" style="display:none;" class="table-wrap">
+            <h3 style="margin-bottom:8px; color:var(--warning);">Recycle Bin</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Certificate ID</th>
+                  <th>প্রাপক</th>
+                  <th>মুছে ফেলার সময়</th>
+                  <th>অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody id="recycleTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. VERIFY -->
+      <section id="view-verify" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">সার্টিফিকেট যাচাইকরণ (Verification System)</h1>
+        </div>
+
+        <div class="notice-box notice-info">
+          <div><strong>অফলাইন যাচাই সীমাবদ্ধতা:</strong> এই সংস্করণে একই ব্রাউজারের সংরক্ষিত রেকর্ডের সাথে যাচাই করা হয়। অন্য ডিভাইস থেকে অনলাইন যাচাইয়ের জন্য ভবিষ্যতে ব্যাকএন্ড/ক্লাউড ডেটাবেজ সংযুক্ত করতে হবে।</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">ID বা Verification Code দিয়ে যাচাই</h2>
+            <div class="form-group">
+              <label>Certificate ID অথবা Verification Code</label>
+              <input type="text" class="form-control" id="verifyQueryInput" placeholder="যেমন: CERT-2026-... বা VC-..." />
+            </div>
+            <button type="button" class="btn btn-primary" onclick="verifyByQuery()">🔍 যাচাই করুন</button>
+
+            <hr style="margin:16px 0; border:none; border-top:1px solid var(--border-color);" />
+
+            <h2 style="font-size:16.5px; margin-bottom:8px;">QR Code Scanner</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <button type="button" class="btn btn-accent btn-sm" onclick="startQrScanner()">📷 ক্যামেরা চালু</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="stopQrScanner()">⏹️ বন্ধ</button>
+            </div>
+            <div id="qrReaderBox" style="width:100%; max-width:320px; margin-bottom:10px;"></div>
+            <div class="form-group">
+              <label>অথবা QR Code ছবি আপলোড করুন</label>
+              <input type="file" class="form-control" accept="image/*" onchange="scanQrFromFile(event)" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">যাচাইয়ের ফলাফল</h2>
+            <div id="verificationResultBox">
+              <p style="color:var(--text-muted); font-size:14px;">ID, Verification Code বা QR স্ক্যান করে ফলাফল দেখুন। (শুধুমাত্র QR থাকা মানেই সরকারি বা আইনগত সত্যায়ন নয়।)</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DESIGN STUDIO -->
+      <section id="view-studio" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">Certificate Design Studio (১২টি টেমপ্লেট)</h1>
+          <button type="button" class="btn btn-primary" onclick="switchView('create')">সম্পাদনায় যান →</button>
+        </div>
+        <div class="card">
+          <div class="template-grid" id="studioTemplateGrid"></div>
+        </div>
+      </section>
+
+      <!-- 6. INSTITUTIONS -->
+      <section id="view-institutions" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">প্রতিষ্ঠান ব্যবস্থাপনা</h1>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">নতুন প্রতিষ্ঠান যোগ / সম্পাদনা</h2>
+            <input type="hidden" id="instEditId" />
+            <div class="form-group"><label>প্রতিষ্ঠানের নাম *</label><input type="text" class="form-control" id="inst_name" /></div>
+            <div class="form-group"><label>ঠিকানা *</label><input type="text" class="form-control" id="inst_addr" /></div>
+            <div class="form-grid">
+              <div class="form-group"><label>যোগাযোগ নম্বর</label><input type="text" class="form-control" id="inst_phone" /></div>
+              <div class="form-group"><label>ওয়েবসাইট</label><input type="text" class="form-control" id="inst_web" /></div>
+              <div class="form-group"><label>স্বাক্ষরকারীর নাম</label><input type="text" class="form-control" id="inst_sigName" /></div>
+              <div class="form-group"><label>স্বাক্ষরকারীর পদবি</label><input type="text" class="form-control" id="inst_sigTitle" /></div>
+            </div>
+            <div class="form-group">
+              <label>ডিফল্ট টেমপ্লেট</label>
+              <select class="form-control" id="inst_tpl">
+                <option value="classic-gold">Classic Gold Certificate</option>
+                <option value="tpl-royal-navy">Royal Navy Blue</option>
+                <option value="tpl-modern-minimal">Modern Minimalist</option>
+                <option value="tpl-green-academic">Green Academic</option>
+                <option value="tpl-islamic">Islamic Geometric</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="saveInstitution()">সংরক্ষণ</button>
+              <button type="button" class="btn btn-outline" onclick="resetInstitutionForm()">রিসেট</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">সংরক্ষিত প্রতিষ্ঠানসমূহ</h2>
+            <div id="institutionsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. NOTES -->
+      <section id="view-notes" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">নোট ব্যবস্থাপনা</h1>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">নতুন নোট / সম্পাদনা</h2>
+            <input type="hidden" id="noteEditId" />
+            <div class="form-group"><label>শিরোনাম</label><input type="text" class="form-control" id="note_title" /></div>
+            <div class="form-group">
+              <label>ক্যাটাগরি</label>
+              <select class="form-control" id="note_category">
+                <option value="সাধারণ নোট">সাধারণ নোট</option>
+                <option value="প্রতিষ্ঠানের নোট">প্রতিষ্ঠানের নোট</option>
+                <option value="সার্টিফিকেট সম্পর্কিত নোট">সার্টিফিকেট সম্পর্কিত নোট</option>
+              </select>
+            </div>
+            <div class="form-group"><label>বিস্তারিত নোট</label><textarea class="form-control" id="note_body"></textarea></div>
+            <div class="form-group"><label>ছবি সংযুক্তি (ঐচ্ছিক)</label><input type="file" class="form-control" accept="image/*" id="note_imgInput" /></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="saveNote()">নোট সংরক্ষণ</button>
+              <button type="button" class="btn btn-outline" onclick="resetNoteForm()">পরিষ্কার</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-grid" style="margin-bottom:12px;">
+              <input type="text" class="form-control" id="noteSearchInput" placeholder="নোট খুঁজুন..." oninput="renderNotes()" />
+              <select class="form-control" id="noteFilterMode" onchange="renderNotes()">
+                <option value="active">সক্রিয় নোট</option>
+                <option value="archived">Archived নোট</option>
+              </select>
+            </div>
+            <div id="notesListContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. REPORTS -->
+      <section id="view-reports" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">রিপোর্ট ও অ্যানালিটিক্স</h1>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="downloadReportPDF()">📄 PDF</button>
+          </div>
+        </div>
+
+        <div class="card" id="reportExportArea">
+          <div class="form-group" style="max-width:260px;">
+            <label>সময়কাল ফিল্টার</label>
+            <select class="form-control" id="reportPeriod" onchange="renderReports()">
+              <option value="all">সর্বমোট (All Time)</option>
+              <option value="daily">আজকের (Daily)</option>
+              <option value="weekly">গত ৭ দিন (Weekly)</option>
+              <option value="monthly">চলতি মাস (Monthly)</option>
+              <option value="yearly">চলতি বছর (Yearly)</option>
+            </select>
+          </div>
+
+          <canvas id="reportChartCanvas" width="800" height="250" style="width:100%; max-height:260px; border:1px solid var(--border-color); border-radius:8px; margin-bottom:14px;"></canvas>
+
+          <h3 style="font-size:15.5px; margin-bottom:8px;">প্রতিষ্ঠানভিত্তিক রিপোর্ট</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>প্রতিষ্ঠান</th>
+                  <th>মোট</th>
+                  <th>VALID</th>
+                  <th>REVOKED</th>
+                </tr>
+              </thead>
+              <tbody id="institutionReportTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. SETTINGS -->
+      <section id="view-settings" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">সেটিংস ও কাস্টমাইজেশন</h1>
+          <button type="button" class="btn btn-danger btn-sm" onclick="resetAllSettings()">সেটিংস রিসেট</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">থিম, ভাষা ও নিরাপত্তা</h2>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>থিম মোড</label>
+                <select class="form-control" id="set_theme" onchange="applySettingsFromForm()">
+                  <option value="light">Light Mode</option>
+                  <option value="dark">Dark Mode</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ভাষা</label>
+                <select class="form-control" id="set_lang" onchange="applySettingsFromForm()">
+                  <option value="bn">বাংলা</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Theme Color</label>
+                <input type="color" class="form-control" id="set_primaryColor" value="#1a365d" onchange="applySettingsFromForm()" />
+              </div>
+              <div class="form-group">
+                <label>Admin PIN (ঐচ্ছিক)</label>
+                <input type="password" class="form-control" id="set_adminPin" placeholder="PIN সেট করুন" onchange="applySettingsFromForm()" />
+              </div>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted);">ক্লায়েন্ট-সাইড PIN শুধুমাত্র লোকাল স্ক্রিন লকের জন্য; ভবিষ্যতে ব্যাকএন্ড যুক্ত করলে সার্ভার অথেনটিকেশন ব্যবহার করবেন।</p>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">ডেটা ব্যাকআপ ও রিস্টোর (JSON)</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">সব তথ্য ব্রাউজারের IndexedDB-তে সংরক্ষিত থাকে। অন্য ডিভাইসে নিতে JSON ব্যাকআপ ব্যবহার করুন।</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportJsonBackup()">⬇️ Backup JSON</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                ⬆️ Restore JSON
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">জরুরি নোটিশ ব্যবস্থাপনা</h2>
+            <input type="hidden" id="noticeEditId" />
+            <div class="form-group"><label>নোটিশের বার্তা</label><input type="text" class="form-control" id="notice_text" /></div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>গুরুত্ব / রং</label>
+                <select class="form-control" id="notice_level">
+                  <option value="info">Info (Blue)</option>
+                  <option value="warning">Warning (Amber)</option>
+                  <option value="urgent">Urgent (Red)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>অবস্থা</label>
+                <select class="form-control" id="notice_visible">
+                  <option value="true">Show</option>
+                  <option value="false">Hide</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveUrgentNotice()">নোটিশ সংরক্ষণ</button>
+            <div id="noticesManageList" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size:16.5px; margin-bottom:10px;">Custom Button Builder</h2>
+            <input type="hidden" id="customBtnEditId" />
+            <div class="form-grid">
+              <div class="form-group"><label>বাটনের নাম</label><input type="text" class="form-control" id="cbtn_label" /></div>
+              <div class="form-group"><label>আইকন</label><input type="text" class="form-control" id="cbtn_icon" value="⚡" /></div>
+              <div class="form-group">
+                <label>অ্যাকশন</label>
+                <select class="form-control" id="cbtn_actionType">
+                  <option value="view:create">Create Certificate</option>
+                  <option value="view:records">Certificate Records</option>
+                  <option value="view:verify">Verify Certificate</option>
+                  <option value="view:notes">Notes</option>
+                  <option value="url">External URL</option>
+                </select>
+              </div>
+              <div class="form-group"><label>URL</label><input type="text" class="form-control" id="cbtn_url" placeholder="https://..." /></div>
+              <div class="form-group">
+                <label>Dashboard অবস্থান</label>
+                <select class="form-control" id="cbtn_pos">
+                  <option value="top">Top</option>
+                  <option value="middle">Middle</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="btn btn-accent btn-sm" onclick="saveCustomButton()">বাটন সংরক্ষণ</button>
+            <div id="customButtonsManageList" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. PROFILE -->
+      <section id="view-profile" class="app-view" style="display:none;">
+        <div class="section-header">
+          <h1 class="section-title">ব্যবহারকারীর প্রোফাইল</h1>
+        </div>
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <div class="form-group"><label>পূর্ণ নাম</label><input type="text" class="form-control" id="prof_name" /></div>
+              <div class="form-group"><label>পদবি</label><input type="text" class="form-control" id="prof_role" /></div>
+              <div class="form-group"><label>প্রতিষ্ঠানের পরিচিতি</label><textarea class="form-control" id="prof_org"></textarea></div>
+              <div class="form-group"><label>যোগাযোগের তথ্য</label><input type="text" class="form-control" id="prof_contact" /></div>
+              <div class="form-group"><label>প্রোফাইল ছবি</label><input type="file" class="form-control" accept="image/*" onchange="handleProfileAvatar(event)" /></div>
+              <button type="button" class="btn btn-primary" onclick="saveProfile()">প্রোফাইল সংরক্ষণ</button>
+            </div>
+            <div style="text-align:center; padding:16px; border:1px solid var(--border-color); border-radius:10px;">
+              <img id="prof_avatarPreview" src="" alt="Avatar" style="width:92px; height:92px; border-radius:50%; object-fit:cover; background:var(--bg-subtle); margin-bottom:8px;" />
+              <h3 id="prof_viewName"></h3>
+              <p id="prof_viewRole" style="color:var(--text-muted); font-size:14px;"></p>
+              <p id="prof_viewOrg" style="margin-top:8px; font-size:13.5px;"></p>
+              <p id="prof_viewContact" style="margin-top:6px; font-size:13px; color:var(--text-muted);"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav no-print" aria-label="Mobile Navigation">
+    <button type="button" class="active" data-bnav="dashboard" onclick="switchView('dashboard')">📊<span>Home</span></button>
+    <button type="button" data-bnav="create" onclick="switchView('create')">➕<span>Create</span></button>
+    <button type="button" data-bnav="records" onclick="switchView('records')">📁<span>Records</span></button>
+    <button type="button" data-bnav="verify" onclick="switchView('verify')">🔍<span>Verify</span></button>
+    <button type="button" data-bnav="settings" onclick="switchView('settings')">⚙️<span>Settings</span></button>
+  </nav>
+
+  <footer class="footer">
+    Developed with care | <a href="https://salmanfarshi1630.github.io/" target="_blank" rel="noopener noreferrer">Salman Farshi</a>
+  </footer>
+
+  <div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="modalTitle">বিস্তারিত</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /* ============================================================
+       MODULAR STORAGE & STATE ARCHITECTURE (SUPABASE-READY)
+       ============================================================ */
+    const DB_NAME = 'CertMS_Pro_DB_v2';
+    const DB_VERSION = 2;
+    const STORES = ['certificates', 'institutions', 'notes', 'notices', 'settings', 'activityLogs', 'customButtons'];
+    const LS_DRAFT_KEY = 'CertMS_Draft_v2';
+    const LS_PROFILE_KEY = 'CertMS_Profile_v2';
+
+    const TEMPLATES = [
+      { id: 'classic-gold', name: 'Classic Gold Certificate', desc: 'সোনালী ও নেভি বর্ডার' },
+      { id: 'tpl-royal-navy', name: 'Royal Navy Blue', desc: 'রাজকীয় নেভি ব্লু ও গোল্ড' },
+      { id: 'tpl-modern-minimal', name: 'Modern Minimalist', desc: 'পরিচ্ছন্ন আধুনিক লেআউট' },
+      { id: 'tpl-green-academic', name: 'Green Academic', desc: 'সবুজ অ্যাকাডেমিক থিম' },
+      { id: 'tpl-white-gold', name: 'Elegant White & Gold', desc: 'সাদা ও গোল্ড ডিজাইন' },
+      { id: 'tpl-corporate', name: 'Corporate Professional', desc: 'প্রাতিষ্ঠানিক লেআউট' },
+      { id: 'tpl-islamic', name: 'Islamic Geometric', desc: 'ইসলামিক জ্যামিতিক বর্ডার' },
+      { id: 'tpl-diploma', name: 'Traditional Diploma', desc: 'ডিপ্লোমা সনদ ডিজাইন' },
+      { id: 'tpl-blue-silver', name: 'Blue Silver', desc: 'নীল ও সিলভার থিম' },
+      { id: 'tpl-black-luxury', name: 'Black Luxury', desc: 'ডার্ক লাক্সারি গোল্ড' },
+      { id: 'tpl-creative', name: 'Creative Achievement', desc: 'সৃজনশীল অ্যাওয়ার্ড' },
+      { id: 'custom', name: 'Custom Editable Design', desc: 'সম্পূর্ণ কাস্টম রঙ ও ফন্ট' }
+    ];
+
+    const FIELD_DEFS = [
+      ['instName', 'প্রতিষ্ঠানের নাম'], ['instAddr', 'প্রতিষ্ঠানের ঠিকানা'], ['instPhone', 'যোগাযোগ'], ['instWeb', 'ওয়েবসাইট'],
+      ['certTitle', 'শিরোনাম'], ['certType', 'ধরন'], ['recipientName', 'প্রাপকের নাম'], ['fatherName', 'পিতার নাম'],
+      ['motherName', 'মাতার নাম'], ['dob', 'জন্মতারিখ'], ['address', 'ঠিকানা'], ['rollNo', 'রোল নম্বর'],
+      ['regNo', 'রেজিস্ট্রেশন নম্বর'], ['courseName', 'কোর্সের নাম'], ['duration', 'মেয়াদ'], ['grade', 'ফলাফল'],
+      ['issueDate', 'প্রদানের তারিখ'], ['signatoryName', 'স্বাক্ষরকারী'], ['signatoryTitle', 'পদবি'], ['description', 'বর্ণনা']
+    ];
+
+    const StorageService = {
+      db: null,
+      init() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            STORES.forEach((store) => {
+              if (!database.objectStoreNames.contains(store)) {
+                database.createObjectStore(store, { keyPath: 'id' });
+              }
+            });
+          };
+          req.onsuccess = (e) => {
+            this.db = e.target.result;
+            resolve(this.db);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      },
+      getAll(storeName) {
+        return new Promise((resolve) => {
+          if (!this.db) return resolve([]);
+          const tx = this.db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      },
+      put(storeName, item) {
+        return new Promise((resolve, reject) => {
+          if (!this.db) return reject(new Error('DB not ready'));
+          const tx = this.db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(item);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      remove(storeName, id) {
+        return new Promise((resolve, reject) => {
+          if (!this.db) return reject(new Error('DB not ready'));
+          const tx = this.db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    const appState = {
+      certificates: [],
+      recycleBin: [],
+      institutions: [],
+      notes: [],
+      notices: [],
+      customButtons: [],
+      activityLogs: [],
+      activeInstitutionId: null,
+      editingCertId: null,
+      showRecycleBin: false,
+      currentStep: 1,
+      allInOneMode: false,
+      zoom: 0.65,
+      isAdminLocked: false,
+      undoStack: [],
+      redoStack: [],
+      settings: {
+        id: 'app-settings',
+        theme: 'light',
+        lang: 'bn',
+        primaryColor: '#1a365d',
+        adminPin: ''
+      },
+      profile: {
+        name: 'Salman Farshi',
+        role: 'System Administrator',
+        org: 'Certificate Management & Verification System',
+        contact: 'https://salmanfarshi1630.github.io/',
+        avatar: ''
+      },
+      draft: null
+    };
+
+    let qrScannerInstance = null;
+
+    window.addEventListener('error', (ev) => {
+      console.error('Global JS Error:', ev.error || ev.message);
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('hamburgerBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+      });
+
+      setTimeout(() => {
+        if (!window.html2canvas || !window.jspdf || !window.QRCode) {
+          document.getElementById('cdnWarningBanner').style.display = 'flex';
+        }
+      }, 1500);
+
+      try {
+        await StorageService.init();
+        appState.certificates = await StorageService.getAll('certificates');
+        appState.institutions = await StorageService.getAll('institutions');
+        appState.notes = await StorageService.getAll('notes');
+        appState.notices = await StorageService.getAll('notices');
+        appState.customButtons = await StorageService.getAll('customButtons');
+        appState.activityLogs = (await StorageService.getAll('activityLogs')).sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+
+        const savedSettings = await StorageService.getAll('settings');
+        const mainSet = savedSettings.find((s) => s.id === 'app-settings');
+        if (mainSet) appState.settings = { ...appState.settings, ...mainSet };
+        const binRec = savedSettings.find((s) => s.id === 'recycle-bin-store');
+        if (binRec && Array.isArray(binRec.items)) appState.recycleBin = binRec.items;
+      } catch (e) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+
+      const savedProf = localStorage.getItem(LS_PROFILE_KEY);
+      if (savedProf) {
+        try { appState.profile = { ...appState.profile, ...JSON.parse(savedProf) }; } catch (_) {}
+      }
+
+      if (appState.institutions.length === 0) {
+        const defInst = {
+          id: 'inst-default',
+          name: 'আদর্শ ট্রেনিং একাডেমি',
+          addr: 'রায়পুরা, নরসিংদী, বাংলাদেশ',
+          phone: '+880 1700-000000',
+          web: 'https://salmanfarshi1630.github.io/',
+          sigName: 'পরিচালক',
+          sigTitle: 'নির্বাহী প্রধান',
+          tpl: 'classic-gold'
+        };
+        appState.institutions.push(defInst);
+        await StorageService.put('institutions', defInst);
+      }
+
+      if (appState.notices.length === 0) {
+        const defNotice = {
+          id: 'notice-default',
+          text: 'সার্টিফিকেট যাচাইয়ের জন্য QR Code অথবা Certificate ID ব্যবহার করুন।',
+          level: 'info',
+          visible: true
+        };
+        appState.notices.push(defNotice);
+        await StorageService.put('notices', defNotice);
+      }
+
+      if (appState.customButtons.length === 0) {
+        const defBtn = {
+          id: 'cbtn-default',
+          label: 'নোটস দেখুন',
+          icon: '📝',
+          actionType: 'view:notes',
+          url: '',
+          pos: 'middle'
+        };
+        appState.customButtons.push(defBtn);
+        await StorageService.put('customButtons', defBtn);
+      }
+
+      appState.activeInstitutionId = appState.institutions[0].id;
+      loadDraftOrCreate();
+      applyThemeAndLang();
+      renderAll();
+      fitZoom();
+      window.addEventListener('resize', fitZoom);
+    });
+
+    /* ============================================================
+       NAVIGATION, THEME, LANGUAGE & ADMIN LOCK
+       ============================================================ */
+    function switchView(viewName) {
+      if (viewName !== 'verify') stopQrScanner();
+      document.querySelectorAll('.app-view').forEach((v) => (v.style.display = 'none'));
+      const el = document.getElementById('view-' + viewName);
+      if (el) el.style.display = 'block';
+
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
+      document.querySelectorAll('.bottom-nav button').forEach((b) => b.classList.toggle('active', b.dataset.bnav === viewName));
+      document.getElementById('sidebar').classList.remove('open');
+
+      if (viewName === 'create') {
+        populateInstitutionSelect();
+        renderFieldVisibilityToggles();
+        syncFormFromDraft();
+        renderCertificatePreview();
+        fitZoom();
+      } else if (viewName === 'records') {
+        renderRecordsTable();
+      } else if (viewName === 'studio') {
+        renderStudioTemplates();
+      } else if (viewName === 'institutions') {
+        renderInstitutions();
+      } else if (viewName === 'notes') {
+        renderNotes();
+      } else if (viewName === 'reports') {
+        renderReports();
+      } else if (viewName === 'settings') {
+        renderSettingsUI();
+      } else if (viewName === 'profile') {
+        renderProfileUI();
+      } else if (viewName === 'dashboard') {
+        renderDashboard();
+      }
+    }
+
+    function toggleTheme() {
+      appState.settings.theme = appState.settings.theme === 'dark' ? 'light' : 'dark';
+      persistSettings();
+      applyThemeAndLang();
+    }
+
+    function toggleLanguage() {
+      appState.settings.lang = appState.settings.lang === 'bn' ? 'en' : 'bn';
+      persistSettings();
+      applyThemeAndLang();
+    }
+
+    function applyThemeAndLang() {
+      document.documentElement.setAttribute('data-theme', appState.settings.theme || 'light');
+      document.documentElement.style.setProperty('--primary', appState.settings.primaryColor || '#1a365d');
+      const isEn = appState.settings.lang === 'en';
+      const labels = {
+        nav_dashboard: isEn ? 'Dashboard' : 'ড্যাশবোর্ড',
+        nav_create: isEn ? 'Create Certificate' : 'সার্টিফিকেট তৈরি',
+        nav_records: isEn ? 'Certificate Records' : 'সার্টিফিকেট রেকর্ডস',
+        nav_verify: isEn ? 'Verify Certificate' : 'সার্টিফিকেট যাচাই',
+        nav_studio: isEn ? 'Design Studio' : 'ডিজাইন স্টুডিও',
+        nav_institutions: isEn ? 'Institutions' : 'প্রতিষ্ঠান ব্যবস্থাপনা',
+        nav_notes: isEn ? 'Notes' : 'নোট ব্যবস্থাপনা',
+        nav_reports: isEn ? 'Reports' : 'রিপোর্ট ও অ্যানালিটিক্স',
+        nav_settings: isEn ? 'Settings' : 'সেটিংস',
+        nav_profile: isEn ? 'Profile' : 'প্রোফাইল',
+        dash_title: isEn ? 'Certificate Management Dashboard' : 'সার্টিফিকেট ম্যানেজমেন্ট ড্যাশবোর্ড'
+      };
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.getAttribute('data-i18n');
+        if (labels[k]) el.textContent = labels[k];
+      });
+    }
+
+    function toggleAdminLock() {
+      const pin = appState.settings.adminPin;
+      if (!pin) return showToast('প্রথমে Settings থেকে Admin PIN সেট করুন।');
+      if (!appState.isAdminLocked) {
+        appState.isAdminLocked = true;
+        document.getElementById('adminLockBtn').textContent = '🔒 Locked';
+        showToast('Admin Lock চালু হয়েছে।');
+      } else {
+        const input = prompt('Admin PIN লিখুন:');
+        if (input === pin) {
+          appState.isAdminLocked = false;
+          document.getElementById('adminLockBtn').textContent = '🔓 Admin';
+          showToast('আনলক সফল হয়েছে।', 'success');
+        } else {
+          showToast('ভুল PIN!', 'error');
+        }
+      }
+    }
+
+    function canModify() {
+      if (appState.isAdminLocked) {
+        showToast('Admin Lock সক্রিয় আছে। আগে আনলক করুন।', 'error');
+        return false;
+      }
+      return true;
+    }
+
+    /* ============================================================
+       FORM STEPS, DRAFT AUTO-SAVE & CERTIFICATE CRUD
+       ============================================================ */
+    function generateUniqueCertId() {
+      const year = new Date().getFullYear();
+      const used = new Set([
+        ...appState.certificates.map((c) => c.certId),
+        ...appState.recycleBin.map((c) => c.certId)
+      ]);
+      let num = appState.certificates.length + 1;
+      let id = '';
+      do {
+        id = `CERT-${year}-${String(num).padStart(4, '0')}-${Math.floor(100 + Math.random() * 899)}`;
+        num++;
+      } while (used.has(id));
+      return id;
+    }
+
+    function generateVerificationCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'VC-';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function createEmptyDraft() {
+      const inst = appState.institutions.find((i) => i.id === appState.activeInstitutionId) || appState.institutions[0];
+      return {
+        certId: generateUniqueCertId(),
+        verCode: generateVerificationCode(),
+        institutionId: inst ? inst.id : '',
+        instName: inst ? inst.name : '',
+        instAddr: inst ? inst.addr : '',
+        instPhone: inst ? inst.phone : '',
+        instWeb: inst ? inst.web : '',
+        certTitle: 'সনদপত্র / CERTIFICATE',
+        certType: 'Course Completion',
+        recipientName: '',
+        fatherName: '',
+        motherName: '',
+        dob: '',
+        address: '',
+        rollNo: '',
+        regNo: '',
+        courseName: '',
+        duration: '',
+        grade: '',
+        issueDate: new Date().toISOString().slice(0, 10),
+        signatoryName: inst ? inst.sigName : '',
+        signatoryTitle: inst ? inst.sigTitle : '',
+        description: 'অত্র প্রতিষ্ঠান থেকে নির্ধারিত কোর্স সফলভাবে সম্পন্ন করার জন্য এই সনদপত্র প্রদান করা হলো।',
+        logoData: '',
+        sigData: '',
+        sealData: '',
+        style: {
+          template: inst ? inst.tpl : 'classic-gold',
+          fontFamily: "'Hind Siliguri', sans-serif",
+          descSize: 16,
+          textColor: '#1a2436',
+          bgColor: '#fffdf7',
+          borderColor: '#1a365d',
+          logoSize: 60,
+          watermark: inst ? inst.name : 'VERIFIED CERTIFICATE',
+          bold: false,
+          italic: false,
+          align: 'center',
+          customTexts: []
+        },
+        hiddenFields: []
+      };
+    }
+
+    function loadDraftOrCreate() {
+      const raw = localStorage.getItem(LS_DRAFT_KEY);
+      if (raw) {
+        try {
+          appState.draft = JSON.parse(raw);
+          if (!appState.draft.certId) appState.draft.certId = generateUniqueCertId();
+          if (!appState.draft.verCode) appState.draft.verCode = generateVerificationCode();
+          return;
+        } catch (_) {}
+      }
+      appState.draft = createEmptyDraft();
+    }
+
+    function persistDraft() {
+      try {
+        localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(appState.draft));
+      } catch (_) {}
+    }
+
+    function prepareFreshDraft(goToCreate = true) {
+      appState.editingCertId = null;
+      appState.undoStack = [];
+      appState.redoStack = [];
+      appState.draft = createEmptyDraft();
+      persistDraft();
+      document.getElementById('editorModeTitle').textContent = 'নতুন সার্টিফিকেট তৈরি ও এডিটর';
+      if (goToCreate) switchView('create');
+    }
+
+    function startNewCertificate() {
+      if (!canModify()) return;
+      prepareFreshDraft(true);
+    }
+
+    function goToFormStep(stepNum) {
+      appState.currentStep = stepNum;
+      appState.allInOneMode = false;
+      document.getElementById('allInOneToggleBtn').textContent = 'সব ফিল্ড এক পেজে';
+      document.querySelectorAll('.form-step').forEach((p) => {
+        p.style.display = Number(p.dataset.stepPanel) === stepNum ? 'block' : 'none';
+      });
+      document.querySelectorAll('.step-pill').forEach((pill) => {
+        pill.classList.toggle('active', Number(pill.dataset.step) === stepNum);
+      });
+      document.getElementById('stepNavButtons').style.display = 'flex';
+    }
+
+    function nextFormStep() {
+      if (appState.currentStep < 6) goToFormStep(appState.currentStep + 1);
+    }
+
+    function prevFormStep() {
+      if (appState.currentStep > 1) goToFormStep(appState.currentStep - 1);
+    }
+
+    function toggleAllInOneForm() {
+      appState.allInOneMode = !appState.allInOneMode;
+      document.querySelectorAll('.form-step').forEach((p) => {
+        p.style.display = appState.allInOneMode ? 'block' : (Number(p.dataset.stepPanel) === appState.currentStep ? 'block' : 'none');
+      });
+      document.getElementById('stepNavButtons').style.display = appState.allInOneMode ? 'none' : 'flex';
+      document.getElementById('allInOneToggleBtn').textContent = appState.allInOneMode ? 'Step মোডে দেখুন' : 'সব ফিল্ড এক পেজে';
+    }
+
+    function populateInstitutionSelect() {
+      const sel = document.getElementById('certInstSelect');
+      sel.innerHTML = appState.institutions
+        .map((i) => `<option value="${escapeHtml(i.id)}" ${i.id === appState.draft.institutionId ? 'selected' : ''}>${escapeHtml(i.name)}</option>`)
+        .join('');
+    }
+
+    function applyInstitutionToForm(instId) {
+      const inst = appState.institutions.find((i) => i.id === instId);
+      if (!inst) return;
+      pushUndo();
+      appState.draft.institutionId = inst.id;
+      appState.draft.instName = inst.name;
+      appState.draft.instAddr = inst.addr;
+      appState.draft.instPhone = inst.phone || '';
+      appState.draft.instWeb = inst.web || '';
+      appState.draft.signatoryName = inst.sigName || '';
+      appState.draft.signatoryTitle = inst.sigTitle || '';
+      appState.draft.style.template = inst.tpl || 'classic-gold';
+      appState.draft.style.watermark = inst.name;
+      persistDraft();
+      syncFormFromDraft();
+      renderCertificatePreview();
+    }
+
+    function syncFormFromDraft() {
+      const d = appState.draft;
+      const s = d.style;
+      document.getElementById('f_instName').value = d.instName || '';
+      document.getElementById('f_instAddr').value = d.instAddr || '';
+      document.getElementById('f_instPhone').value = d.instPhone || '';
+      document.getElementById('f_instWeb').value = d.instWeb || '';
+      document.getElementById('f_recipientName').value = d.recipientName || '';
+      document.getElementById('f_fatherName').value = d.fatherName || '';
+      document.getElementById('f_motherName').value = d.motherName || '';
+      document.getElementById('f_dob').value = d.dob || '';
+      document.getElementById('f_address').value = d.address || '';
+      document.getElementById('f_rollNo').value = d.rollNo || '';
+      document.getElementById('f_regNo').value = d.regNo || '';
+      document.getElementById('f_certTitle').value = d.certTitle || '';
+      document.getElementById('f_certType').value = d.certType || '';
+      document.getElementById('f_courseName').value = d.courseName || '';
+      document.getElementById('f_duration').value = d.duration || '';
+      document.getElementById('f_grade').value = d.grade || '';
+      document.getElementById('f_issueDate').value = d.issueDate || '';
+      document.getElementById('f_description').value = d.description || '';
+      document.getElementById('f_signatoryName').value = d.signatoryName || '';
+      document.getElementById('f_signatoryTitle').value = d.signatoryTitle || '';
+      document.getElementById('f_certId').value = d.certId || '';
+      document.getElementById('f_verCode').value = d.verCode || '';
+
+      document.getElementById('s_template').value = s.template || 'classic-gold';
+      document.getElementById('s_fontFamily').value = s.fontFamily || "'Hind Siliguri', sans-serif";
+      document.getElementById('s_descSize').value = s.descSize || 16;
+      document.getElementById('s_logoSize').value = s.logoSize || 60;
+      document.getElementById('s_textColor').value = s.textColor || '#1a2436';
+      document.getElementById('s_bgColor').value = s.bgColor || '#fffdf7';
+      document.getElementById('s_borderColor').value = s.borderColor || '#1a365d';
+      document.getElementById('s_watermark').value = s.watermark || '';
+
+      FIELD_DEFS.forEach(([key]) => {
+        const wrap = document.querySelector(`[data-field-wrap="${key}"]`);
+        if (wrap) wrap.style.display = d.hiddenFields.includes(key) ? 'none' : 'block';
+      });
+    }
+
+    function syncCertFromForm() {
+      pushUndo();
+      const d = appState.draft;
+      d.instName = document.getElementById('f_instName').value;
+      d.instAddr = document.getElementById('f_instAddr').value;
+      d.instPhone = document.getElementById('f_instPhone').value;
+      d.instWeb = document.getElementById('f_instWeb').value;
+      d.recipientName = document.getElementById('f_recipientName').value;
+      d.fatherName = document.getElementById('f_fatherName').value;
+      d.motherName = document.getElementById('f_motherName').value;
+      d.dob = document.getElementById('f_dob').value;
+      d.address = document.getElementById('f_address').value;
+      d.rollNo = document.getElementById('f_rollNo').value;
+      d.regNo = document.getElementById('f_regNo').value;
+      d.certTitle = document.getElementById('f_certTitle').value;
+      d.certType = document.getElementById('f_certType').value;
+      d.courseName = document.getElementById('f_courseName').value;
+      d.duration = document.getElementById('f_duration').value;
+      d.grade = document.getElementById('f_grade').value;
+      d.issueDate = document.getElementById('f_issueDate').value;
+      d.description = document.getElementById('f_description').value;
+      d.signatoryName = document.getElementById('f_signatoryName').value;
+      d.signatoryTitle = document.getElementById('f_signatoryTitle').value;
+
+      d.style.template = document.getElementById('s_template').value;
+      d.style.fontFamily = document.getElementById('s_fontFamily').value;
+      d.style.descSize = Number(document.getElementById('s_descSize').value) || 16;
+      d.style.logoSize = Number(document.getElementById('s_logoSize').value) || 60;
+      d.style.textColor = document.getElementById('s_textColor').value;
+      d.style.bgColor = document.getElementById('s_bgColor').value;
+      d.style.borderColor = document.getElementById('s_borderColor').value;
+      d.style.watermark = document.getElementById('s_watermark').value;
+
+      persistDraft();
+      renderCertificatePreview();
+    }
+
+    function handleCertImageUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pushUndo();
+        if (type === 'logo') appState.draft.logoData = e.target.result;
+        if (type === 'sig') appState.draft.sigData = e.target.result;
+        if (type === 'seal') appState.draft.sealData = e.target.result;
+        persistDraft();
+        renderCertificatePreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function pushUndo() {
+      appState.undoStack.push(JSON.stringify(appState.draft));
+      if (appState.undoStack.length > 25) appState.undoStack.shift();
+      appState.redoStack = [];
+    }
+
+    function undoEditor() {
+      if (!appState.undoStack.length) return showToast('Undo করার মতো পরিবর্তন নেই।');
+      appState.redoStack.push(JSON.stringify(appState.draft));
+      appState.draft = JSON.parse(appState.undoStack.pop());
+      persistDraft();
+      syncFormFromDraft();
+      renderCertificatePreview();
+    }
+
+    function redoEditor() {
+      if (!appState.redoStack.length) return showToast('Redo করার মতো পরিবর্তন নেই।');
+      appState.undoStack.push(JSON.stringify(appState.draft));
+      appState.draft = JSON.parse(appState.redoStack.pop());
+      persistDraft();
+      syncFormFromDraft();
+      renderCertificatePreview();
+    }
+
+    function toggleStyleFlag(flag) {
+      pushUndo();
+      appState.draft.style[flag] = !appState.draft.style[flag];
+      persistDraft();
+      renderCertificatePreview();
+    }
+
+    function setTextAlign(align) {
+      pushUndo();
+      appState.draft.style.align = align;
+      persistDraft();
+      renderCertificatePreview();
+    }
+
+    function addCustomTextBox() {
+      const inp = document.getElementById('newCustomTextInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      pushUndo();
+      appState.draft.style.customTexts.push({ id: 'ct-' + Date.now(), text: txt, x: 110, y: 150 });
+      inp.value = '';
+      persistDraft();
+      renderCertificatePreview();
+    }
+
+    function renderFieldVisibilityToggles() {
+      const box = document.getElementById('fieldVisibilityToggles');
+      box.innerHTML = FIELD_DEFS.map(([key, label]) => {
+        const shown = !appState.draft.hiddenFields.includes(key);
+        return `<label style="display:flex; align-items:center; gap:5px; font-size:12px;">
+          <input type="checkbox" ${shown ? 'checked' : ''} onchange="toggleFieldVisibility('${key}', this.checked)" />
+          <span>${escapeHtml(label)}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function toggleFieldVisibility(key, isShown) {
+      pushUndo();
+      if (isShown) appState.draft.hiddenFields = appState.draft.hiddenFields.filter((k) => k !== key);
+      else if (!appState.draft.hiddenFields.includes(key)) appState.draft.hiddenFields.push(key);
+      persistDraft();
+      syncFormFromDraft();
+      renderCertificatePreview();
+    }
+
+    async function saveCertificateRecord() {
+      if (!canModify()) return;
+      syncCertFromForm();
+      const d = JSON.parse(JSON.stringify(appState.draft));
+
+      if (!d.instName || !d.instName.trim()) return showToast('প্রতিষ্ঠানের নাম আবশ্যক।', 'error');
+      if (!d.recipientName || !d.recipientName.trim()) return showToast('প্রাপকের নাম আবশ্যক।', 'error');
+
+      showToast('তথ্য সংরক্ষণ হচ্ছে...');
+      const nowIso = new Date().toISOString();
+
+      try {
+        if (appState.editingCertId) {
+          const idx = appState.certificates.findIndex((c) => c.id === appState.editingCertId);
+          if (idx >= 0) {
+            const prev = appState.certificates[idx];
+            d.id = prev.id;
+            d.certId = prev.certId;
+            d.verCode = prev.verCode || d.verCode;
+            d.status = prev.status || 'VALID';
+            d.createdAt = prev.createdAt || nowIso;
+            d.history = [...(prev.history || []), { action: 'UPDATED', at: nowIso }];
+            appState.certificates[idx] = d;
+            await StorageService.put('certificates', d);
+            await addLog(`সার্টিফিকেট আপডেট হয়েছে: ${d.certId} (${d.recipientName})`);
+            showToast('সার্টিফিকেট সফলভাবে সংরক্ষণ করা হয়েছে।', 'success');
+          }
+        } else {
+          if (appState.certificates.some((c) => c.certId === d.certId)) {
+            d.certId = generateUniqueCertId();
+          }
+          d.id = d.certId;
+          d.status = 'VALID';
+          d.createdAt = nowIso;
+          d.history = [{ action: 'CREATED', at: nowIso }];
+          appState.certificates.unshift(d);
+          appState.editingCertId = d.id;
+          await StorageService.put('certificates', d);
+          await addLog(`নতুন সার্টিফিকেট তৈরি হয়েছে: ${d.certId} (${d.recipientName})`);
+          showToast('সার্টিফিকেট সফলভাবে সংরক্ষণ করা হয়েছে।', 'success');
+        }
+        appState.draft = JSON.parse(JSON.stringify(d));
+        persistDraft();
+        renderDashboard();
+        renderRecordsTable();
+      } catch (err) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    function editCertificate(id) {
+      if (!canModify()) return;
+      const rec = appState.certificates.find((c) => c.id === id);
+      if (!rec) return;
+      appState.editingCertId = rec.id;
+      appState.draft = JSON.parse(JSON.stringify(rec));
+      appState.undoStack = [];
+      appState.redoStack = [];
+      persistDraft();
+      document.getElementById('editorModeTitle').textContent = `সম্পাদনা: ${rec.certId}`;
+      switchView('create');
+    }
+
+    async function duplicateCertificate(id) {
+      if (!canModify()) return;
+      const rec = appState.certificates.find((c) => c.id === id);
+      if (!rec) return;
+      try {
+        const copy = JSON.parse(JSON.stringify(rec));
+        copy.certId = generateUniqueCertId();
+        copy.verCode = generateVerificationCode();
+        copy.id = copy.certId;
+        copy.status = 'VALID';
+        copy.createdAt = new Date().toISOString();
+        copy.history = [{ action: 'DUPLICATED_FROM_' + rec.certId, at: copy.createdAt }];
+        appState.certificates.unshift(copy);
+        await StorageService.put('certificates', copy);
+        await addLog(`ডুপ্লিকেট তৈরি হয়েছে: ${copy.certId}`);
+        showToast(`ডুপ্লিকেট তৈরি হয়েছে: ${copy.certId}`, 'success');
+        renderDashboard();
+        renderRecordsTable();
+      } catch (_) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    async function toggleRevokeCertificate(id) {
+      if (!canModify()) return;
+      const rec = appState.certificates.find((c) => c.id === id);
+      if (!rec) return;
+      const next = rec.status === 'REVOKED' ? 'VALID' : 'REVOKED';
+      const reason = next === 'REVOKED' ? (prompt('বাতিলের কারণ লিখুন (ঐচ্ছিক):') || 'Revoked') : 'Restored';
+      rec.status = next;
+      rec.history = [...(rec.history || []), { action: next, reason, at: new Date().toISOString() }];
+      try {
+        await StorageService.put('certificates', rec);
+        await addLog(`সার্টিফিকেট ${rec.certId} এখন ${next}`);
+        showToast(`অবস্থা: ${next}`, 'success');
+        renderDashboard();
+        renderRecordsTable();
+      } catch (_) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    async function persistRecycleBin() {
+      await StorageService.put('settings', { id: 'recycle-bin-store', items: appState.recycleBin });
+    }
+
+    async function moveCertificateToRecycleBin(id) {
+      if (!canModify()) return;
+      if (!confirm('আপনি কি নিশ্চিতভাবে এই রেকর্ডটি ডিলিট করতে চান? (Recycle Bin-এ যাবে)')) return;
+      const idx = appState.certificates.findIndex((c) => c.id === id);
+      if (idx < 0) return;
+      try {
+        const [removed] = appState.certificates.splice(idx, 1);
+        removed.deletedAt = new Date().toISOString();
+        appState.recycleBin.unshift(removed);
+        await StorageService.remove('certificates', id);
+        await persistRecycleBin();
+        await addLog(`Recycle Bin-এ পাঠানো হয়েছে: ${removed.certId}`);
+        showToast('রেকর্ড Recycle Bin-এ পাঠানো হয়েছে।');
+        renderDashboard();
+        renderRecordsTable();
+      } catch (_) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    async function restoreFromRecycleBin(id) {
+      if (!canModify()) return;
+      const idx = appState.recycleBin.findIndex((c) => c.id === id);
+      if (idx < 0) return;
+      try {
+        const [restored] = appState.recycleBin.splice(idx, 1);
+        delete restored.deletedAt;
+        appState.certificates.unshift(restored);
+        await StorageService.put('certificates', restored);
+        await persistRecycleBin();
+        await addLog(`পুনরুদ্ধার করা হয়েছে: ${restored.certId}`);
+        showToast('সার্টিফিকেট রিস্টোর হয়েছে!', 'success');
+        renderDashboard();
+        renderRecordsTable();
+      } catch (_) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    async function permanentDeleteFromRecycleBin(id) {
+      if (!canModify()) return;
+      if (!confirm('আপনি কি নিশ্চিতভাবে এই রেকর্ডটি স্থায়ীভাবে ডিলিট করতে চান?')) return;
+      appState.recycleBin = appState.recycleBin.filter((c) => c.id !== id);
+      await persistRecycleBin();
+      showToast('স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+      renderRecordsTable();
+    }
+
+    /* ============================================================
+       PREVIEW, QR, VERIFICATION, EXPORT & SHARE
+       ============================================================ */
+    function isFieldVisible(key) {
+      return !appState.draft.hiddenFields.includes(key);
+    }
+
+    function renderCertificatePreview() {
+      const d = appState.draft;
+      const s = d.style;
+      const canvas = document.getElementById('certificateCanvas');
+      const frame = document.getElementById('certFrameEl');
+
+      canvas.className = s.template || 'classic-gold';
+      if (document.getElementById('exportPageSize')?.value === 'a4-portrait') {
+        canvas.classList.add('portrait-mode');
+      }
+
+      canvas.style.fontFamily = s.fontFamily;
+      canvas.style.backgroundColor = s.template === 'tpl-black-luxury' ? '#111827' : s.bgColor;
+      canvas.style.color = s.template === 'tpl-black-luxury' ? '#f9fafb' : s.textColor;
+      frame.style.borderColor = s.borderColor;
+
+      document.getElementById('p_certId').textContent = d.certId || 'CERT-NEW';
+      document.getElementById('p_verCode').textContent = d.verCode || 'VC-0000';
+
+      const logoEl = document.getElementById('p_logo');
+      if (d.logoData) {
+        logoEl.src = d.logoData;
+        logoEl.style.display = 'block';
+        logoEl.style.maxHeight = (s.logoSize || 60) + 'px';
+      } else {
+        logoEl.style.display = 'none';
+      }
+
+      setText('p_instName', d.instName || 'প্রতিষ্ঠানের নাম', isFieldVisible('instName'));
+      setText('p_instAddr', d.instAddr || 'প্রতিষ্ঠানের ঠিকানা', isFieldVisible('instAddr'));
+      document.getElementById('p_instContact').textContent = [
+        isFieldVisible('instPhone') && d.instPhone ? `📞 ${d.instPhone}` : '',
+        isFieldVisible('instWeb') && d.instWeb ? `🌐 ${d.instWeb}` : ''
+      ].filter(Boolean).join('  |  ');
+
+      setText('p_certTitle', d.certTitle || 'CERTIFICATE', isFieldVisible('certTitle'));
+      setText('p_certType', d.certType || '', isFieldVisible('certType'));
+      document.getElementById('p_rollRegWrap').textContent = [
+        isFieldVisible('rollNo') && d.rollNo ? `Roll: ${d.rollNo}` : '',
+        isFieldVisible('regNo') && d.regNo ? `Reg: ${d.regNo}` : ''
+      ].filter(Boolean).join(' | ');
+
+      setText('p_recipientName', d.recipientName || 'প্রাপকের নাম', isFieldVisible('recipientName'));
+      document.getElementById('p_parentAddressRow').textContent = [
+        isFieldVisible('fatherName') && d.fatherName ? `পিতা: ${d.fatherName}` : '',
+        isFieldVisible('motherName') && d.motherName ? `মাতা: ${d.motherName}` : '',
+        isFieldVisible('dob') && d.dob ? `জন্ম: ${d.dob}` : '',
+        isFieldVisible('address') && d.address ? `ঠিকানা: ${d.address}` : ''
+      ].filter(Boolean).join('  •  ');
+
+      const descEl = document.getElementById('p_description');
+      descEl.style.display = isFieldVisible('description') ? 'block' : 'none';
+      descEl.textContent = d.description || '';
+      descEl.style.fontSize = (s.descSize || 16) + 'px';
+      descEl.style.fontWeight = s.bold ? '700' : '400';
+      descEl.style.fontStyle = s.italic ? 'italic' : 'normal';
+      descEl.style.textAlign = s.align || 'center';
+
+      document.getElementById('p_courseMetaRow').textContent = [
+        isFieldVisible('courseName') && d.courseName ? `কোর্স: ${d.courseName}` : '',
+        isFieldVisible('duration') && d.duration ? `মেয়াদ: ${d.duration}` : '',
+        isFieldVisible('grade') && d.grade ? `ফলাফল: ${d.grade}` : ''
+      ].filter(Boolean).join('  |  ');
+
+      setText('p_issueDate', d.issueDate || '', isFieldVisible('issueDate'));
+      setText('p_signatoryName', d.signatoryName || '', isFieldVisible('signatoryName'));
+      document.getElementById('p_signatoryTitle').textContent = isFieldVisible('signatoryTitle') ? (d.signatoryTitle || '') : '';
+
+      const sigEl = document.getElementById('p_sigImg');
+      if (d.sigData) {
+        sigEl.src = d.sigData;
+        sigEl.style.display = 'block';
+      } else {
+        sigEl.style.display = 'none';
+      }
+
+      const sealImg = document.getElementById('p_sealImg');
+      const autoSeal = document.getElementById('p_autoSeal');
+      if (d.sealData) {
+        sealImg.src = d.sealData;
+        sealImg.style.display = 'block';
+        autoSeal.style.display = 'none';
+      } else {
+        sealImg.style.display = 'none';
+        autoSeal.style.display = 'flex';
+        document.getElementById('p_sealShort').textContent = (d.instName || 'SEAL').slice(0, 12);
+      }
+
+      document.getElementById('certWatermarkEl').textContent = s.watermark || '';
+
+      const ctLayer = document.getElementById('customTextBoxesLayer');
+      ctLayer.innerHTML = '';
+      (s.customTexts || []).forEach((ct, i) => {
+        const div = document.createElement('div');
+        div.className = 'cert-custom-text';
+        div.textContent = ct.text;
+        div.style.left = ct.x + 'px';
+        div.style.top = ct.y + 'px';
+        div.title = 'ডাবল ক্লিক করলে মুছবে';
+        div.ondblclick = () => {
+          pushUndo();
+          appState.draft.style.customTexts.splice(i, 1);
+          persistDraft();
+          renderCertificatePreview();
+        };
+        ctLayer.appendChild(div);
+      });
+
+      const qrBox = document.getElementById('p_qrCode');
+      qrBox.innerHTML = '';
+      if (window.QRCode && d.certId) {
+        new QRCode(qrBox, {
+          text: buildVerifyUrl(d.certId),
+          width: 82,
+          height: 82,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function setText(id, text, visible) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = visible ? '' : 'none';
+      el.textContent = text;
+    }
+
+    function buildVerifyUrl(certId) {
+      const base = window.location.href.split('#')[0].split('?')[0];
+      return `${base}?verify=${encodeURIComponent(certId)}`;
+    }
+
+    function downloadQrCodePng() {
+      const qrBox = document.getElementById('p_qrCode');
+      const img = qrBox.querySelector('img');
+      const canvas = qrBox.querySelector('canvas');
+      const dataUrl = img ? img.src : (canvas ? canvas.toDataURL('image/png') : '');
+      if (!dataUrl) return showToast('QR কোড তৈরি হয়নি।', 'error');
+      const a = document.createElement('a');
+      a.download = `${appState.draft.certId || 'qr'}-code.png`;
+      a.href = dataUrl;
+      a.click();
+      showToast('QR Code ডাউনলোড হয়েছে!', 'success');
+    }
+
+    function verifyByQuery() {
+      const q = (document.getElementById('verifyQueryInput').value || '').trim().toUpperCase();
+      if (!q) return showToast('Certificate ID অথবা Verification Code লিখুন।', 'error');
+
+      const found = appState.certificates.find(
+        (c) => (c.certId || '').toUpperCase() === q || (c.verCode || '').toUpperCase() === q
+      );
+
+      if (!found) {
+        const deleted = appState.recycleBin.find(
+          (c) => (c.certId || '').toUpperCase() === q || (c.verCode || '').toUpperCase() === q
+        );
+        return showVerifyResult({
+          status: deleted ? 'REVOKED' : 'NOT FOUND',
+          msg: deleted ? 'এই সার্টিফিকেট রেকর্ডটি মুছে ফেলা হয়েছে / কার্যকর নয়।' : 'সংরক্ষিত রেকর্ডে কোনো সার্টিফিকেট পাওয়া যায়নি।'
+        });
+      }
+
+      if (!found.recipientName || !found.instName || !found.certId) {
+        return showVerifyResult({ status: 'INVALID', msg: 'রেকর্ডের আবশ্যকীয় তথ্যে অমিল রয়েছে।', cert: found });
+      }
+
+      if (found.status === 'REVOKED') {
+        return showVerifyResult({ status: 'REVOKED', msg: 'এই সার্টিফিকেটটি বাতিল করা হয়েছে।', cert: found });
+      }
+
+      showVerifyResult({ status: 'VALID', msg: 'সার্টিফিকেটটি সংরক্ষিত রেকর্ডের সাথে মিলেছে এবং কার্যকর।', cert: found });
+    }
+
+    function showVerifyResult(res) {
+      const box = document.getElementById('verificationResultBox');
+      const cls = res.status === 'VALID' ? 'badge-valid' : 'badge-revoked';
+      const c = res.cert;
+      box.innerHTML = `
+        <div style="margin-bottom:8px;"><span class="badge ${cls}" style="font-size:13.5px; padding:4px 12px;">${escapeHtml(res.status)}</span></div>
+        <p style="font-weight:600; margin-bottom:10px;">${escapeHtml(res.msg)}</p>
+        ${c ? `<div style="border-top:1px solid var(--border-color); padding-top:8px; font-size:13.5px;">
+          <p><strong>Certificate ID:</strong> ${escapeHtml(c.certId)}</p>
+          <p><strong>Verification Code:</strong> ${escapeHtml(c.verCode)}</p>
+          <p><strong>প্রাপক:</strong> ${escapeHtml(c.recipientName)}</p>
+          <p><strong>প্রতিষ্ঠান:</strong> ${escapeHtml(c.instName)}</p>
+          <p><strong>কোর্স / ধরন:</strong> ${escapeHtml(c.courseName || c.certType || '-')}</p>
+          <p><strong>তারিখ:</strong> ${escapeHtml(c.issueDate || '-')}</p>
+          <p><strong>অবস্থা:</strong> ${escapeHtml(c.status)}</p>
+        </div>` : ''}
+      `;
+    }
+
+    function startQrScanner() {
+      if (!window.Html5Qrcode) return showToast('QR Scanner লোড হয়নি।', 'error');
+      if (qrScannerInstance) return;
+      qrScannerInstance = new Html5Qrcode('qrReaderBox');
+      qrScannerInstance.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 210, height: 210 } },
+        (decoded) => {
+          const val = decoded.includes('verify=') ? decodeURIComponent(decoded.split('verify=')[1].split('&')[0]) : decoded;
+          document.getElementById('verifyQueryInput').value = val;
+          stopQrScanner();
+          verifyByQuery();
+        },
+        () => {}
+      ).catch(() => showToast('ক্যামেরা চালু করা যায়নি।', 'error'));
+    }
+
+    function stopQrScanner() {
+      if (qrScannerInstance) {
+        qrScannerInstance.stop().then(() => {
+          qrScannerInstance.clear();
+          qrScannerInstance = null;
+        }).catch(() => {});
+      }
+    }
+
+    function scanQrFromFile(event) {
+      const file = event.target.files[0];
+      if (!file || !window.Html5Qrcode) return;
+      const scanner = new Html5Qrcode('qrReaderBox');
+      scanner.scanFile(file, true)
+        .then((decoded) => {
+          const val = decoded.includes('verify=') ? decodeURIComponent(decoded.split('verify=')[1].split('&')[0]) : decoded;
+          document.getElementById('verifyQueryInput').value = val;
+          verifyByQuery();
+        })
+        .catch(() => showToast('ছবি থেকে QR কোড পড়া যায়নি।', 'error'));
+    }
+
+    function adjustZoom(delta) {
+      appState.zoom = Math.max(0.28, Math.min(1.4, Number((appState.zoom + delta).toFixed(2))));
+      applyZoom();
+    }
+
+    function fitZoom() {
+      const stage = document.getElementById('previewStage');
+      if (!stage) return;
+      const baseW = document.getElementById('exportPageSize')?.value === 'a4-portrait' ? 707 : 1000;
+      const avail = Math.max(240, stage.clientWidth - 24);
+      appState.zoom = Math.max(0.28, Math.min(1, Number((avail / baseW).toFixed(2))));
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const wrap = document.getElementById('certScaleWrapper');
+      if (wrap) wrap.style.transform = `scale(${appState.zoom})`;
+      const lbl = document.getElementById('zoomLabel');
+      if (lbl) lbl.textContent = Math.round(appState.zoom * 100) + '%';
+    }
+
+    function applyPageOrientation() {
+      renderCertificatePreview();
+      fitZoom();
+    }
+
+    async function captureCertCanvas() {
+      if (!window.html2canvas) {
+        showToast('html2canvas লোড হয়নি।', 'error');
+        return null;
+      }
+      const wrap = document.getElementById('certScaleWrapper');
+      const prev = wrap.style.transform;
+      wrap.style.transform = 'scale(1)';
+      const canvas = await html2canvas(document.getElementById('certificateCanvas'), { scale: 2, useCORS: true });
+      wrap.style.transform = prev;
+      return canvas;
+    }
+
+    async function exportCertificateImage(format) {
+      const canvas = await captureCertCanvas();
+      if (!canvas) return;
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const ext = format === 'png' ? 'png' : 'jpg';
+      const baseName = (appState.draft.recipientName || appState.draft.certId || 'certificate').replace(/\s+/g, '_');
+      const a = document.createElement('a');
+      a.download = `${baseName}.${ext}`;
+      a.href = canvas.toDataURL(mime, 0.96);
+      a.click();
+      showToast(`${ext.toUpperCase()} ডাউনলোড হয়েছে!`, 'success');
+    }
+
+    async function exportCertificatePDF() {
+      if (!window.jspdf) return showToast('jsPDF লোড হয়নি।', 'error');
+      const canvas = await captureCertCanvas();
+      if (!canvas) return;
+      const { jsPDF } = window.jspdf;
+      const mode = document.getElementById('exportPageSize')?.value || 'a4-landscape';
+      const orientation = mode === 'a4-portrait' ? 'portrait' : 'landscape';
+      const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+      const pw = pdf.internal.pageSize.getWidth();
+      const ph = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pw / canvas.width, ph / canvas.height);
+      const w = canvas.width * ratio;
+      const h = canvas.height * ratio;
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
+      const baseName = (appState.draft.recipientName || appState.draft.certId || 'certificate').replace(/\s+/g, '_');
+      pdf.save(`${baseName}.pdf`);
+      showToast('PDF ডাউনলোড হয়েছে!', 'success');
+    }
+
+    function shareCurrentCertificate() {
+      shareCertificateById(appState.draft.certId, appState.draft.recipientName);
+    }
+
+    function shareCertificateById(id, fallbackName = '') {
+      const rec = appState.certificates.find((c) => c.id === id);
+      const certId = rec ? rec.certId : id;
+      const rName = rec ? rec.recipientName : fallbackName;
+      const url = buildVerifyUrl(certId);
+      const msg = `Certificate Verification (${rName || certId}): ${url}`;
+      if (navigator.share) {
+        navigator.share({ title: `Certificate ${certId}`, text: msg, url }).catch(() => {});
+      }
+      const wa = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      document.getElementById('modalTitle').textContent = 'সার্টিফিকেট শেয়ার';
+      document.getElementById('modalBody').innerHTML = `
+        <input type="text" class="form-control" value="${escapeHtml(url)}" readonly style="margin-bottom:10px;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyText('${escapeJs(url)}')">📋 লিংক কপি</button>
+          <a class="btn btn-success btn-sm" href="${wa}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+        </div>
+      `;
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function copyText(t) {
+      navigator.clipboard?.writeText(t).then(() => showToast('লিংক কপি হয়েছে!', 'success')).catch(() => showToast('কপি করা যায়নি।', 'error'));
+    }
+
+    function viewCertHistory(id) {
+      const rec = appState.certificates.find((c) => c.id === id);
+      if (!rec) return;
+      document.getElementById('modalTitle').textContent = `ইতিহাস: ${rec.certId}`;
+      document.getElementById('modalBody').innerHTML = `
+        <p><strong>প্রাপক:</strong> ${escapeHtml(rec.recipientName)}</p>
+        <p><strong>অবস্থা:</strong> ${escapeHtml(rec.status)}</p>
+        <ul style="padding-left:18px; margin-top:8px; font-size:13px;">
+          ${(rec.history || []).map((h) => `<li><strong>${escapeHtml(h.action)}</strong> — ${new Date(h.at).toLocaleString()} ${h.reason ? `(${escapeHtml(h.reason)})` : ''}</li>`).join('')}
+        </ul>
+      `;
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').classList.remove('open');
+    }
+
+    /* ============================================================
+       INSTITUTIONS, NOTES, REPORTS, SETTINGS & PROFILE
+       ============================================================ */
+    function renderStudioTemplates() {
+      const grid = document.getElementById('studioTemplateGrid');
+      const cur = appState.draft.style.template;
+      grid.innerHTML = TEMPLATES.map((t) => `
+        <div class="tpl-card ${cur === t.id ? 'active' : ''}" onclick="chooseTemplate('${escapeJs(t.id)}')">
+          <div style="font-weight:700; font-size:14px;">${escapeHtml(t.name)}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${escapeHtml(t.desc)}</div>
+        </div>
+      `).join('');
+    }
+
+    function chooseTemplate(tplId) {
+      pushUndo();
+      appState.draft.style.template = tplId;
+      persistDraft();
+      switchView('create');
+      showToast('টেমপ্লেট নির্বাচিত হয়েছে!');
+    }
+
+    function renderInstitutions() {
+      const el = document.getElementById('institutionsList');
+      el.innerHTML = appState.institutions.map((i) => `
+        <div style="border:1px solid var(--border-color); border-radius:10px; padding:11px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(i.name)}</strong> ${i.id === appState.activeInstitutionId ? '<span class="badge badge-valid">Active</span>' : ''}
+            <div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(i.addr || '')}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="selectActiveInstitution('${escapeJs(i.id)}')">Select</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="editInstitution('${escapeJs(i.id)}')">Edit</button>
+            ${appState.institutions.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteInstitution('${escapeJs(i.id)}')">Del</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveInstitution() {
+      if (!canModify()) return;
+      const name = document.getElementById('inst_name').value.trim();
+      const addr = document.getElementById('inst_addr').value.trim();
+      if (!name || !addr) return showToast('প্রতিষ্ঠানের নাম ও ঠিকানা দিন।', 'error');
+
+      const id = document.getElementById('instEditId').value || 'inst-' + Date.now();
+      const obj = {
+        id,
+        name,
+        addr,
+        phone: document.getElementById('inst_phone').value.trim(),
+        web: document.getElementById('inst_web').value.trim(),
+        sigName: document.getElementById('inst_sigName').value.trim(),
+        sigTitle: document.getElementById('inst_sigTitle').value.trim(),
+        tpl: document.getElementById('inst_tpl').value
+      };
+      try {
+        const idx = appState.institutions.findIndex((x) => x.id === id);
+        if (idx >= 0) appState.institutions[idx] = obj;
+        else appState.institutions.push(obj);
+        await StorageService.put('institutions', obj);
+        appState.activeInstitutionId = obj.id;
+        resetInstitutionForm();
+        renderInstitutions();
+        renderDashboard();
+        showToast('প্রতিষ্ঠান সংরক্ষিত হয়েছে!', 'success');
+      } catch (_) {
+        showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+      }
+    }
+
+    function editInstitution(id) {
+      const i = appState.institutions.find((x) => x.id === id);
+      if (!i) return;
+      document.getElementById('instEditId').value = i.id;
+      document.getElementById('inst_name').value = i.name || '';
+      document.getElementById('inst_addr').value = i.addr || '';
+      document.getElementById('inst_phone').value = i.phone || '';
+      document.getElementById('inst_web').value = i.web || '';
+      document.getElementById('inst_sigName').value = i.sigName || '';
+      document.getElementById('inst_sigTitle').value = i.sigTitle || '';
+      document.getElementById('inst_tpl').value = i.tpl || 'classic-gold';
+    }
+
+    async function deleteInstitution(id) {
+      if (!canModify()) return;
+      if (!confirm('আপনি কি নিশ্চিতভাবে এই প্রতিষ্ঠানটি ডিলিট করতে চান?')) return;
+      appState.institutions = appState.institutions.filter((x) => x.id !== id);
+      await StorageService.remove('institutions', id);
+      if (appState.activeInstitutionId === id && appState.institutions[0]) {
+        appState.activeInstitutionId = appState.institutions[0].id;
+      }
+      renderInstitutions();
+      renderDashboard();
+      showToast('প্রতিষ্ঠান মুছে ফেলা হয়েছে।');
+    }
+
+    function resetInstitutionForm() {
+      document.getElementById('instEditId').value = '';
+      ['inst_name', 'inst_addr', 'inst_phone', 'inst_web', 'inst_sigName', 'inst_sigTitle'].forEach((id) => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    function selectActiveInstitution(id) {
+      appState.activeInstitutionId = id;
+      applyInstitutionToForm(id);
+      renderInstitutions();
+      renderDashboard();
+      showToast('সক্রিয় প্রতিষ্ঠান পরিবর্তন হয়েছে।', 'success');
+    }
+
+    async function saveNote() {
+      const title = document.getElementById('note_title').value.trim();
+      const body = document.getElementById('note_body').value.trim();
+      if (!title && !body) return showToast('নোটের শিরোনাম বা লেখা দিন।', 'error');
+
+      const existingId = document.getElementById('noteEditId').value;
+      const existing = appState.notes.find((n) => n.id === existingId);
+      const file = document.getElementById('note_imgInput').files[0];
+
+      const commit = async (imgUrl) => {
+        const note = {
+          id: existingId || 'note-' + Date.now(),
+          title: title || 'Untitled Note',
+          category: document.getElementById('note_category').value,
+          body,
+          image: imgUrl || (existing ? existing.image : ''),
+          pinned: existing ? existing.pinned : false,
+          archived: existing ? existing.archived : false,
+          updatedAt: new Date().toISOString()
+        };
+        try {
+          const idx = appState.notes.findIndex((n) => n.id === note.id);
+          if (idx >= 0) appState.notes[idx] = note;
+          else appState.notes.unshift(note);
+          await StorageService.put('notes', note);
+          resetNoteForm();
+          renderNotes();
+          showToast('নোট সংরক্ষিত হয়েছে!', 'success');
+        } catch (_) {
+          showToast('তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+        }
+      };
+
+      if (file) {
+        const r = new FileReader();
+        r.onload = (e) => commit(e.target.result);
+        r.readAsDataURL(file);
+      } else {
+        await commit('');
+      }
+    }
+
+    function resetNoteForm() {
+      document.getElementById('noteEditId').value = '';
+      document.getElementById('note_title').value = '';
+      document.getElementById('note_body').value = '';
+      document.getElementById('note_imgInput').value = '';
+    }
+
+    function editNote(id) {
+      const n = appState.notes.find((x) => x.id === id);
+      if (!n) return;
+      document.getElementById('noteEditId').value = n.id;
+      document.getElementById('note_title').value = n.title;
+      document.getElementById('note_category').value = n.category;
+      document.getElementById('note_body').value = n.body;
+    }
+
+    async function togglePinNote(id) {
+      const n = appState.notes.find((x) => x.id === id);
+      if (!n) return;
+      n.pinned = !n.pinned;
+      await StorageService.put('notes', n);
+      renderNotes();
+    }
+
+    async function toggleArchiveNote(id) {
+      const n = appState.notes.find((x) => x.id === id);
+      if (!n) return;
+      n.archived = !n.archived;
+      await StorageService.put('notes', n);
+      renderNotes();
+    }
+
+    async function deleteNote(id) {
+      if (!confirm('আপনি কি নিশ্চিতভাবে এই নোটটি ডিলিট করতে চান?')) return;
+      appState.notes = appState.notes.filter((x) => x.id !== id);
+      await StorageService.remove('notes', id);
+      renderNotes();
+      showToast('নোট ডিলিট হয়েছে।');
+    }
+
+    function renderNotes() {
+      const q = (document.getElementById('noteSearchInput').value || '').toLowerCase().trim();
+      const mode = document.getElementById('noteFilterMode').value;
+      const list = appState.notes
+        .filter((n) => (mode === 'archived' ? n.archived : !n.archived))
+        .filter((n) => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      const box = document.getElementById('notesListContainer');
+      box.innerHTML = list.length ? list.map((n) => `
+        <div style="border:1px solid var(--border-color); border-radius:10px; padding:11px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <strong>${n.pinned ? '📌 ' : ''}${escapeHtml(n.title)}</strong>
+            <span class="badge badge-valid">${escapeHtml(n.category)}</span>
+          </div>
+          <p style="font-size:13px; margin-top:6px; white-space:pre-line;">${escapeHtml(n.body)}</p>
+          ${n.image ? `<img src="${n.image}" alt="Note" style="max-height:110px; border-radius:6px; margin-top:8px;" />` : ''}
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="togglePinNote('${escapeJs(n.id)}')">${n.pinned ? 'Unpin' : 'Pin'}</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="editNote('${escapeJs(n.id)}')">Edit</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleArchiveNote('${escapeJs(n.id)}')">${n.archived ? 'Unarchive' : 'Archive'}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteNote('${escapeJs(n.id)}')">Del</button>
+          </div>
+        </div>
+      `).join('') : `<p style="color:var(--text-muted); font-size:13.5px;">কোনো নোট পাওয়া যায়নি।</p>`;
+    }
+
+    function renderReports() {
+      const period = document.getElementById('reportPeriod').value;
+      const now = new Date();
+      const items = appState.certificates.filter((c) => {
+        const dt = new Date(c.createdAt || c.issueDate || Date.now());
+        if (period === 'daily') return dt.toDateString() === now.toDateString();
+        if (period === 'weekly') return (now - dt) <= 7 * 86400000;
+        if (period === 'monthly') return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+        if (period === 'yearly') return dt.getFullYear() === now.getFullYear();
+        return true;
+      });
+
+      const valid = items.filter((c) => c.status !== 'REVOKED').length;
+      const revoked = items.filter((c) => c.status === 'REVOKED').length;
+
+      const canvas = document.getElementById('reportChartCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bars = [
+        { label: 'Total', val: items.length, color: '#1a365d' },
+        { label: 'VALID', val: valid, color: '#15803d' },
+        { label: 'REVOKED', val: revoked, color: '#b91c1c' }
+      ];
+      const max = Math.max(1, ...bars.map((b) => b.val));
+      bars.forEach((b, idx) => {
+        const h = Math.round((b.val / max) * 145);
+        const x = 100 + idx * 225;
+        const y = 195 - h;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(x, y, 76, h);
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(`${b.label}: ${b.val}`, x - 8, 222);
+      });
+
+      const instMap = new Map();
+      items.forEach((c) => {
+        const k = c.instName || 'Unknown';
+        if (!instMap.has(k)) instMap.set(k, { total: 0, valid: 0, revoked: 0 });
+        const row = instMap.get(k);
+        row.total++;
+        if (c.status === 'REVOKED') row.revoked++;
+        else row.valid++;
+      });
+
+      const tbody = document.getElementById('institutionReportTbody');
+      tbody.innerHTML = instMap.size
+        ? Array.from(instMap.entries()).map(([k, r]) => `<tr><td>${escapeHtml(k)}</td><td>${r.total}</td><td>${r.valid}</td><td>${r.revoked}</td></tr>`).join('')
+        : `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">রিপোর্টের ডেটা নেই।</td></tr>`;
+    }
+
+    async function downloadReportPDF() {
+      if (!window.jspdf || !window.html2canvas) return showToast('PDF লাইব্রেরি লোড হয়নি।', 'error');
+      const canvas = await html2canvas(document.getElementById('reportExportArea'), { scale: 2 });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const w = pdf.internal.pageSize.getWidth() - 20;
+      const h = (canvas.height * w) / canvas.width;
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 10, w, h);
+      pdf.save('Certificate_Report.pdf');
+      showToast('রিপোর্ট PDF ডাউনলোড হয়েছে!', 'success');
+    }
+
+    async function persistSettings() {
+      try { await StorageService.put('settings', appState.settings); } catch (_) {}
+    }
+
+    function renderSettingsUI() {
+      document.getElementById('set_theme').value = appState.settings.theme || 'light';
+      document.getElementById('set_lang').value = appState.settings.lang || 'bn';
+      document.getElementById('set_primaryColor').value = appState.settings.primaryColor || '#1a365d';
+      document.getElementById('set_adminPin').value = appState.settings.adminPin || '';
+      renderNoticesManageList();
+      renderCustomButtonsManageList();
+    }
+
+    async function applySettingsFromForm() {
+      appState.settings.theme = document.getElementById('set_theme').value;
+      appState.settings.lang = document.getElementById('set_lang').value;
+      appState.settings.primaryColor = document.getElementById('set_primaryColor').value;
+      appState.settings.adminPin = document.getElementById('set_adminPin').value;
+      await persistSettings();
+      applyThemeAndLang();
+      showToast('সেটিংস সংরক্ষিত হয়েছে।');
+    }
+
+    async function resetAllSettings() {
+      if (!confirm('সেটিংস ডিফল্টে রিসেট করতে চান?')) return;
+      appState.settings = { id: 'app-settings', theme: 'light', lang: 'bn', primaryColor: '#1a365d', adminPin: '' };
+      await persistSettings();
+      applyThemeAndLang();
+      renderSettingsUI();
+      showToast('সেটিংস রিসেট হয়েছে।');
+    }
+
+    async function saveUrgentNotice() {
+      const text = document.getElementById('notice_text').value.trim();
+      if (!text) return showToast('নোটিশের বার্তা লিখুন।', 'error');
+      const id = document.getElementById('noticeEditId').value || 'notice-' + Date.now();
+      const obj = {
+        id,
+        text,
+        level: document.getElementById('notice_level').value,
+        visible: document.getElementById('notice_visible').value === 'true'
+      };
+      const idx = appState.notices.findIndex((x) => x.id === id);
+      if (idx >= 0) appState.notices[idx] = obj;
+      else appState.notices.unshift(obj);
+      await StorageService.put('notices', obj);
+      document.getElementById('noticeEditId').value = '';
+      document.getElementById('notice_text').value = '';
+      renderNoticesManageList();
+      renderDashboard();
+      showToast('জরুরি নোটিশ সংরক্ষিত হয়েছে!', 'success');
+    }
+
+    function editUrgentNotice(id) {
+      const n = appState.notices.find((x) => x.id === id);
+      if (!n) return;
+      document.getElementById('noticeEditId').value = n.id;
+      document.getElementById('notice_text').value = n.text;
+      document.getElementById('notice_level').value = n.level;
+      document.getElementById('notice_visible').value = String(n.visible);
+    }
+
+    async function deleteUrgentNotice(id) {
+      if (!confirm('নোটিশটি ডিলিট করতে চান?')) return;
+      appState.notices = appState.notices.filter((x) => x.id !== id);
+      await StorageService.remove('notices', id);
+      renderNoticesManageList();
+      renderDashboard();
+    }
+
+    function renderNoticesManageList() {
+      const el = document.getElementById('noticesManageList');
+      el.innerHTML = appState.notices.map((n) => `
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:8px; margin-top:7px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:12.5px;">${n.visible ? '👁️' : '🙈'} [${escapeHtml(n.level)}] ${escapeHtml(n.text)}</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editUrgentNotice('${escapeJs(n.id)}')">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteUrgentNotice('${escapeJs(n.id)}')">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveCustomButton() {
+      const label = document.getElementById('cbtn_label').value.trim();
+      if (!label) return showToast('বাটনের নাম লিখুন।', 'error');
+      const id = document.getElementById('customBtnEditId').value || 'cbtn-' + Date.now();
+      const obj = {
+        id,
+        label,
+        icon: document.getElementById('cbtn_icon').value.trim() || '⚡',
+        actionType: document.getElementById('cbtn_actionType').value,
+        url: document.getElementById('cbtn_url').value.trim(),
+        pos: document.getElementById('cbtn_pos').value
+      };
+      const idx = appState.customButtons.findIndex((x) => x.id === id);
+      if (idx >= 0) appState.customButtons[idx] = obj;
+      else appState.customButtons.push(obj);
+      await StorageService.put('customButtons', obj);
+      document.getElementById('customBtnEditId').value = '';
+      document.getElementById('cbtn_label').value = '';
+      document.getElementById('cbtn_url').value = '';
+      renderCustomButtonsManageList();
+      renderDashboard();
+      showToast('কাস্টম বাটন সংরক্ষিত হয়েছে!', 'success');
+    }
+
+    function editCustomButton(id) {
+      const b = appState.customButtons.find((x) => x.id === id);
+      if (!b) return;
+      document.getElementById('customBtnEditId').value = b.id;
+      document.getElementById('cbtn_label').value = b.label;
+      document.getElementById('cbtn_icon').value = b.icon;
+      document.getElementById('cbtn_actionType').value = b.actionType;
+      document.getElementById('cbtn_url').value = b.url || '';
+      document.getElementById('cbtn_pos').value = b.pos || 'middle';
+    }
+
+    async function deleteCustomButton(id) {
+      if (!confirm('বাটনটি ডিলিট করতে চান?')) return;
+      appState.customButtons = appState.customButtons.filter((x) => x.id !== id);
+      await StorageService.remove('customButtons', id);
+      renderCustomButtonsManageList();
+      renderDashboard();
+    }
+
+    function renderCustomButtonsManageList() {
+      const el = document.getElementById('customButtonsManageList');
+      el.innerHTML = appState.customButtons.map((b) => `
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:8px; margin-top:7px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:12.5px;">${escapeHtml(b.icon)} <strong>${escapeHtml(b.label)}</strong> (${escapeHtml(b.pos)})</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editCustomButton('${escapeJs(b.id)}')">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomButton('${escapeJs(b.id)}')">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function runCustomButton(id) {
+      const b = appState.customButtons.find((x) => x.id === id);
+      if (!b) return;
+      if (b.actionType === 'url' && b.url) window.open(b.url, '_blank', 'noopener,noreferrer');
+      else if (b.actionType.startsWith('view:')) switchView(b.actionType.split(':')[1]);
+    }
+
+    function renderProfileUI() {
+      const p = appState.profile;
+      document.getElementById('prof_name').value = p.name || '';
+      document.getElementById('prof_role').value = p.role || '';
+      document.getElementById('prof_org').value = p.org || '';
+      document.getElementById('prof_contact').value = p.contact || '';
+      document.getElementById('prof_viewName').textContent = p.name || '';
+      document.getElementById('prof_viewRole').textContent = p.role || '';
+      document.getElementById('prof_viewOrg').textContent = p.org || '';
+      document.getElementById('prof_viewContact').textContent = p.contact || '';
+      if (p.avatar) document.getElementById('prof_avatarPreview').src = p.avatar;
+    }
+
+    function handleProfileAvatar(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        appState.profile.avatar = e.target.result;
+        document.getElementById('prof_avatarPreview').src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function saveProfile() {
+      appState.profile.name = document.getElementById('prof_name').value.trim();
+      appState.profile.role = document.getElementById('prof_role').value.trim();
+      appState.profile.org = document.getElementById('prof_org').value.trim();
+      appState.profile.contact = document.getElementById('prof_contact').value.trim();
+      localStorage.setItem(LS_PROFILE_KEY, JSON.stringify(appState.profile));
+      renderProfileUI();
+      showToast('প্রোফাইল আপডেট হয়েছে!', 'success');
+    }
+
+    function exportJsonBackup() {
+      const data = {
+        app: 'CertMS',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        certificates: appState.certificates,
+        recycleBin: appState.recycleBin,
+        institutions: appState.institutions,
+        notes: appState.notes,
+        notices: appState.notices,
+        customButtons: appState.customButtons,
+        settings: appState.settings,
+        profile: appState.profile
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `certms-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON ব্যাকআপ ডাউনলোড হয়েছে!', 'success');
+    }
+
+    async function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.certificates)) return showToast('অবৈধ ব্যাকআপ ফাইল!', 'error');
+
+        let added = 0;
+        for (const c of parsed.certificates) {
+          if (!c.id) c.id = c.certId || generateUniqueCertId();
+          if (!appState.certificates.some((x) => x.id === c.id)) {
+            appState.certificates.push(c);
+            await StorageService.put('certificates', c);
+            added++;
+          }
+        }
+        if (Array.isArray(parsed.institutions)) {
+          for (const i of parsed.institutions) {
+            if (!appState.institutions.some((x) => x.id === i.id)) {
+              appState.institutions.push(i);
+              await StorageService.put('institutions', i);
+            }
+          }
+        }
+        if (Array.isArray(parsed.notes)) {
+          for (const n of parsed.notes) {
+            if (!appState.notes.some((x) => x.id === n.id)) {
+              appState.notes.push(n);
+              await StorageService.put('notes', n);
+            }
+          }
+        }
+        if (Array.isArray(parsed.notices)) {
+          for (const nt of parsed.notices) {
+            if (!appState.notices.some((x) => x.id === nt.id)) {
+              appState.notices.push(nt);
+              await StorageService.put('notices', nt);
+            }
+          }
+        }
+        if (Array.isArray(parsed.customButtons)) {
+          for (const cb of parsed.customButtons) {
+            if (!appState.customButtons.some((x) => x.id === cb.id)) {
+              appState.customButtons.push(cb);
+              await StorageService.put('customButtons', cb);
+            }
+          }
+        }
+        if (parsed.settings) {
+          appState.settings = { ...appState.settings, ...parsed.settings, id: 'app-settings' };
+          await persistSettings();
+          applyThemeAndLang();
+        }
+        if (parsed.profile) {
+          appState.profile = { ...appState.profile, ...parsed.profile };
+          localStorage.setItem(LS_PROFILE_KEY, JSON.stringify(appState.profile));
+        }
+        await addLog(`ব্যাকআপ রিস্টোর হয়েছে (${added}টি নতুন সার্টিফিকেট)।`);
+        renderAll();
+        showToast(`রিস্টোর সম্পন্ন! ${added}টি নতুন রেকর্ড যোগ হয়েছে।`, 'success');
+      } catch (_) {
+        showToast('ব্যাকআপ ফাইল রিস্টোর করা যায়নি।', 'error');
+      }
+    }
+
+    async function addLog(message) {
+      const entry = {
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        message,
+        time: new Date().toLocaleString()
+      };
+      appState.activityLogs.unshift(entry);
+      if (appState.activityLogs.length > 50) appState.activityLogs = appState.activityLogs.slice(0, 50);
+      try { await StorageService.put('activityLogs', entry); } catch (_) {}
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('statTotalCerts').textContent = appState.certificates.length;
+      document.getElementById('statTodayCerts').textContent = appState.certificates.filter((c) => (c.createdAt || '').slice(0, 10) === today || c.issueDate === today).length;
+      document.getElementById('statValidCerts').textContent = appState.certificates.filter((c) => c.status !== 'REVOKED').length;
+      document.getElementById('statRevokedCerts').textContent = appState.certificates.filter((c) => c.status === 'REVOKED').length;
+
+      const activeInst = appState.institutions.find((i) => i.id === appState.activeInstitutionId);
+      document.getElementById('activeInstBadge').textContent = `সক্রিয় প্রতিষ্ঠান: ${activeInst ? activeInst.name : 'ডিফল্ট'}`;
+
+      const nBox = document.getElementById('urgentNoticeContainer');
+      nBox.innerHTML = appState.notices.filter((n) => n.visible).map((n) => `
+        <div class="notice-box notice-${escapeHtml(n.level)}">
+          <div><strong>জরুরি নোটিশ:</strong> ${escapeHtml(n.text)}</div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="hideNotice('${escapeJs(n.id)}')">Hide</button>
+        </div>
+      `).join('');
+
+      ['top', 'middle', 'bottom'].forEach((pos) => {
+        const el = document.getElementById('customButtons' + pos[0].toUpperCase() + pos.slice(1));
+        el.innerHTML = appState.customButtons.filter((b) => b.pos === pos).map((b) => `
+          <button type="button" class="btn btn-outline btn-sm" onclick="runCustomButton('${escapeJs(b.id)}')">${escapeHtml(b.icon)} ${escapeHtml(b.label)}</button>
+        `).join('');
+      });
+
+      const rt = document.getElementById('recentCertsTbody');
+      const latest = appState.certificates.slice(0, 5);
+      rt.innerHTML = latest.length ? latest.map((c) => `
+        <tr>
+          <td><strong>${escapeHtml(c.certId)}</strong></td>
+          <td>${escapeHtml(c.recipientName)}</td>
+          <td>${escapeHtml(c.courseName || c.certType || '-')}</td>
+          <td><span class="badge ${c.status === 'REVOKED' ? 'badge-revoked' : 'badge-valid'}">${escapeHtml(c.status)}</span></td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">এখনো কোনো সার্টিফিকেট তৈরি করা হয়নি।</td></tr>`;
+
+      const actEl = document.getElementById('recentActivityList');
+      actEl.innerHTML = appState.activityLogs.length ? appState.activityLogs.slice(0, 8).map((a) => `
+        <div style="font-size:12.5px; padding:7px 10px; background:var(--bg-subtle); border-radius:7px;">
+          ${escapeHtml(a.message)} <span style="color:var(--text-muted); font-size:11px;">(${escapeHtml(a.time)})</span>
+        </div>
+      `).join('') : `<p style="color:var(--text-muted); font-size:13px;">কোনো সাম্প্রতিক কার্যক্রম নেই।</p>`;
+    }
+
+    async function hideNotice(id) {
+      const n = appState.notices.find((x) => x.id === id);
+      if (n) {
+        n.visible = false;
+        await StorageService.put('notices', n);
+        renderDashboard();
+      }
+    }
+
+    function renderRecordsTable() {
+      document.getElementById('recycleBinToggleBtn').textContent = `🗑️ Recycle Bin (${appState.recycleBin.length})`;
+      document.getElementById('activeRecordsSection').style.display = appState.showRecycleBin ? 'none' : 'block';
+      document.getElementById('recycleBinSection').style.display = appState.showRecycleBin ? 'block' : 'none';
+
+      const q = (document.getElementById('recSearchInput').value || '').toLowerCase().trim();
+      const st = document.getElementById('recStatusFilter').value;
+      const sort = document.getElementById('recSortSelect').value;
+
+      let list = appState.certificates.filter((c) => {
+        const okStatus = st === 'ALL' || c.status === st;
+        const okText = !q ||
+          (c.certId || '').toLowerCase().includes(q) ||
+          (c.recipientName || '').toLowerCase().includes(q) ||
+          (c.instName || '').toLowerCase().includes(q) ||
+          (c.courseName || '').toLowerCase().includes(q);
+        return okStatus && okText;
+      });
+
+      if (sort === 'oldest') list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+      else if (sort === 'name') list.sort((a, b) => (a.recipientName || '').localeCompare(b.recipientName || ''));
+      else list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      const tbody = document.getElementById('recordsTbody');
+      tbody.innerHTML = list.length ? list.map((c) => `
+        <tr>
+          <td><strong>${escapeHtml(c.certId)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(c.verCode)}</small></td>
+          <td>${escapeHtml(c.recipientName)}</td>
+          <td>${escapeHtml(c.instName)}</td>
+          <td>${escapeHtml(c.courseName || c.certType || '-')}</td>
+          <td>${escapeHtml(c.issueDate || '-')}</td>
+          <td><span class="badge ${c.status === 'REVOKED' ? 'badge-revoked' : 'badge-valid'}">${escapeHtml(c.status)}</span></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editCertificate('${escapeJs(c.id)}')">Edit</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="duplicateCertificate('${escapeJs(c.id)}')">Copy</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="shareCertificateById('${escapeJs(c.id)}')">Share</button>
+            <button type="button" class="btn btn-warning btn-sm" onclick="toggleRevokeCertificate('${escapeJs(c.id)}')">${c.status === 'REVOKED' ? 'Restore' : 'Revoke'}</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="viewCertHistory('${escapeJs(c.id)}')">Log</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="moveCertificateToRecycleBin('${escapeJs(c.id)}')">Del</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">এখনো কোনো সার্টিফিকেট তৈরি করা হয়নি।</td></tr>`;
+
+      const rbody = document.getElementById('recycleTbody');
+      rbody.innerHTML = appState.recycleBin.length ? appState.recycleBin.map((c) => `
+        <tr>
+          <td>${escapeHtml(c.certId)}</td>
+          <td>${escapeHtml(c.recipientName)}</td>
+          <td>${new Date(c.deletedAt || Date.now()).toLocaleString()}</td>
+          <td>
+            <button type="button" class="btn btn-success btn-sm" onclick="restoreFromRecycleBin('${escapeJs(c.id)}')">Restore</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="permanentDeleteFromRecycleBin('${escapeJs(c.id)}')">Delete Forever</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Recycle Bin খালি।</td></tr>`;
+    }
+
+    function toggleRecycleBinView() {
+      appState.showRecycleBin = !appState.showRecycleBin;
+      renderRecordsTable();
+    }
+
+    function handleGlobalSearch(q) {
+      switchView('records');
+      document.getElementById('recSearchInput').value = q;
+      renderRecordsTable();
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderRecordsTable();
+      renderStudioTemplates();
+      renderInstitutions();
+      renderNotes();
+      renderReports();
+      renderSettingsUI();
+      renderProfileUI();
+      renderCertificatePreview();
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      div.className = 'toast ' + type;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => div.remove(), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
